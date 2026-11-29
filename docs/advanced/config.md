@@ -5,5 +5,13 @@ icon: simple/ansible
 # 配置管理工具
 
 <!--
-ansible / pyinfra, dotfile manager
+ansible / pyinfra / home manager (nix), dotfile manager
 -->
+
+如果有比较长期维护过服务器的经验，那么你肯定会有这样的烦恼：随着需求等的变化，经常要东改一个配置，西装一个软件，过了几年之后，就很难再彻底搞清楚这台机器上面自己究竟干过啥了，如果机器突然 down 了，那么配置尽可能一样的新机器就会变成极其折磨的事情。
+
+你可能听说过基于声明式配置的发行版 [NixOS](https://nixos.org/)，不过其学习曲线很陡峭，不太适合所有人。好消息是，使用自己熟悉的发行版（Debian），仍然有办法来有效管理好每台机器的配置。
+
+## Ansible
+
+Ansible 是 Red Hat 主导开发的自动化工具。简单地说，用户可以使用 YAML 编写需要在目标机器上执行的步骤，Ansible 会通过 SSH（或者其他的方式）连接到目标机器，按照用户给出的配置执行操作。不过，Ansible 比「批量 SSH 执行命令」要强大得多。
