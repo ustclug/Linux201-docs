@@ -714,17 +714,17 @@ UKI（Unified Kernel Image，统一内核镜像）是一种 UEFI 可执行文件
 systemd-ukify 是一个常见的打包 UKI 镜像的工具，一个简单的示例如下所示：
 
 ```bash
-$ sudo ukify build \ 
-  --linux=/boot/vmlinuz-linux \ 
-  --initrd=/boot/initramfs-linux.img \ 
-  --cmdline="root=UUID=... rw quiet" \ 
-  --os-release=@/etc/os-release \ 
-  --uname=7.3.6-arch1-1 \ 
+$ sudo ukify build \
+  --linux=/boot/vmlinuz-linux \
+  --initrd=/boot/initramfs-linux.img \
+  --cmdline="root=UUID=... rw quiet" \
+  --os-release=@/etc/os-release \
+  --uname=7.3.6-arch1-1 \
   --output=./linux-7.3.6-arch1-1.efi
 Wrote unsigned linux-7.3.6-arch1-1.efi
 ```
 
-如果需要由 systemd-ukify 对 UKI 签名，通过 Secure Boot 的信任，需要加上 `--secureboot-private-key=/path/to/db.key` 和 `--secureboot-certificate=/path/to/db.crt` 参数指定 db 私钥和证书；如果需要验证 PCR11，需要加上 `--pcr-private-key=/path/to/pcr.key` 和 `--pcr-public-key=/path/to/pcr.pub` 参数指定用于对于期望 PCR11 值的签名用私钥及验证用公钥。
+如果需要由 systemd-ukify 对 UKI 签名，通过 Secure Boot 的信任，需要加上 `--secureboot-private-key=/path/to/db.key` 和 `--secureboot-certificate=/path/to/db.crt` 参数指定 db 私钥和证书；如果需要验证 PCR11，需要加上 `--pcr-private-key=/path/to/pcr.key` 和 `--pcr-public-key=/path/to/pcr.pub` 参数指定对于期望 PCR11 值的签名用私钥及验证用公钥。
 
 不过通常来说，我们不会直接使用 systemd-ukify，而是通过 kernel-install 等更上层的封装来随着内核和 initramfs 的更新自动打包 UKI 镜像并更新 Bootloader 中的启动条目。
 
