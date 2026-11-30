@@ -705,6 +705,29 @@ initrd 本质上是一个块设备镜像（通常是 ext2 等文件系统格式�
 
 ### UKI
 
+UKI（Unified Kernel Image，统一内核镜像）是一种 UEFI 可执行文件，通常包含 Linux Kernel、initramfs 和 stub 程序（主要实现有 systemd-stub），其最主要的目的在于保证从 Bootloader 过渡到 Kernel 阶段的信任链安全。
+
+传统上，在使用 GRUB 作为 Bootloader 启动一个 Linux 系统时，GRUB 需要分别加载 vmlinuz (Linux Kernel)、initrd (initramfs) 和 grub.cfg，但是 Secure Boot 只能验证 PE/COFF 格式的文件（也就是 UEFI 可执行文件），比如 Linux Kernel，而无法验证 initramfs 和 grub.cfg，因此攻击者可以通过恶意篡改 initramfs 和 grub.cfg 来侵入内核/加载恶意植入的内核从而攻击受害者的系统。除此之外，在 TPM 中，计算 PCR 需要将每个文件的 hash 按顺序都滚进 PCR 中，如果这个阶段被拆成了许多小文件、或者加载顺序不固定，这对于计算 PCR 都是不太友好的。
+
+因此，UKI 把所有从 Bootloader 阶段过渡到 Kernel 阶段所需要的信息都打包到一个单一的 UEFI 可执行文件中，交给 Secure Boot 一次性验证，不仅提高了安全性，也方便 PCR 的计算。
+
+systemd-ukify 是一个常见的打包 UKI 镜像的工具，一个简单的示例如下所示：
+
+```bash
+$ sudo ukify build \ 
+  --linux=/boot/vmlinuz-linux \ 
+  --initrd=/boot/initramfs-linux.img \ 
+  --cmdline="root=UUID=... rw quiet" \ 
+  --os-release=@/etc/os-release \ 
+  --uname=7.3.6-arch1-1 \ 
+  --output=./linux-7.3.6-arch1-1.efi
+Wrote unsigned linux-7.3.6-arch1-1.efi
+```
+
+如果需要由 systemd-ukify 对 UKI 签名，通过 Secure Boot 的信任，需要加上 `--secureboot-private-key=/path/to/db.key` 和 `--secureboot-certificate=/path/to/db.crt` 参数指定 db 私钥和证书；如果需要验证 PCR11，需要加上 `--pcr-private-key=/path/to/pcr.key` 和 `--pcr-public-key=/path/to/pcr.pub` 参数指定用于对于期望 PCR11 值的签名用私钥及验证用公钥。
+
+不过通常来说，我们不会直接使用 systemd-ukify，而是通过 kernel-install 等更上层的封装来随着内核和 initramfs 的更新自动打包 UKI 镜像并更新 Bootloader 中的启动条目。
+
 ## init 进程 {#init-process}
 
 `init` 进程是 Linux 启动时运行的第一个进程，负责启动系统的各种服务并最终启动 shell。传统的 init 程序位于 `/sbin/init`，而现代发行版中它一般是指向 `/lib/systemd/systemd` 的软链接，即由 systemd 作为 PID 1 运行。
