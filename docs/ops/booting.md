@@ -360,6 +360,42 @@ def Extend(i, data):
 
 其中 PCR0 对应于前文所讨论的 BG & PSB 阶段，而 PCR7 对应于前文所讨论的 Secure Boot 阶段。
 
+!!! tip "基于 PCR 使用 Pin 解锁 LUKS" {#use-pin-in-luks-by-pcr}
+
+    在 Linux 中，PCR 最常见的用途就是给 LUKS 配置 Pin 解锁，从而避免输入繁琐冗长的 passphrase。
+
+    通常，你可以使用以下指令添加一个新的 Pin：
+
+    ```bash
+    $ sudo systemd-cryptenroll \
+      --tpm2-device=auto \
+      --tpm2-pcrs='7+15:sha256=0000000000000000000000000000000000000000000000000000000000000000' \
+      --tpm2-with-pin=yes \
+      /dev/nvme0n1p3
+    ```
+
+    即给已经通过 LUKS 加密的分区添加一个 key slot，而这个 key slot 只有在 PCR7 是本次启动计算的值、PCR15 是空值并且输入了正确的 Pin 时才会提供密钥以供 LUKS 解密使用。
+
+    其中 PCR7 代表 Secure Boot 阶段，意味着下次启动时开启 Secure Boot 并且 PK、KEK、db、dbx 及 Firmware 不发生变化是 Pin 解锁可用的必要条件；而 PCR15 是标准中用于自定义使用的 PCR，这个 PCR 在 Linux 中用于 LUKS 记录每次解密的过程，每次解密一个新的卷就会更新 PCR15，意味着只有**第一次**解密卷的时候能够通过 Pin 解锁得到密钥（否则 PCR15 更新后就不再是空值了），从而避免了加载 rootfs（不一定可信）后仍能通过 Pin 获取到密钥的风险，相关漏洞见 [CVE-2026-32606](https://nvd.nist.gov/vuln/detail/cve-2026-32606)。
+
+    不过对 PCR15 的支持需要添加额外的内核命令行参数：
+
+    ```txt
+    rd.luks.options=<luks-uuid>=tpm2-device=auto,tpm2-measure-pcr=yes
+    ```
+
+    为重启后验证进入 rootfs 后确实无法通过 Pin 解锁获得密钥，可以使用以下命令：
+
+    ```bash
+    $ sudo cryptsetup open \
+      --test-passphrase \
+      --token-only \
+      --token-type systemd-tpm2 \
+      /dev/nvme0n1p3
+    ```
+
+    如果输入正确的 Pin 后仍运行失败，则说明配置正确。
+
 通常，在计算机启动过程中，Firmware、Bootloader 和 Kernel 在更新 PCR 的同时，还会维护一个 Event Log，用于记录每次 Extend 操作时输入的数据到底是如何得到的（这个阶段被测量了什么？）。Event Log 同样是由 PC Client Specific Platform Firmware Profile (PFP) 规范定义的，需要注意的是，Event Log 是明文存储的，不放在 TPM 芯片内，因此有篡改风险。
 
 在 Linux 中，可以使用 `tpm2_eventlog` 读取存放在 `/sys/kernel/security/tpm0/binary_bios_measurements` 中的 Event Log：
