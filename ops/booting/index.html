@@ -4229,6 +4229,21 @@
 <h3 id="initramfs-tools">initramfs-tools<a class="headerlink" href="#initramfs-tools" title="Permanent link">&para;</a></h3>
 <h3 id="dracut">dracut<a class="headerlink" href="#dracut" title="Permanent link">&para;</a></h3>
 <h3 id="uki">UKI<a class="headerlink" href="#uki" title="Permanent link">&para;</a></h3>
+<p>UKI（Unified Kernel Image，统一内核镜像）是一种 UEFI 可执行文件，通常包含 Linux Kernel、initramfs 和 stub 程序（主要实现有 systemd-stub），其最主要的目的在于保证从 Bootloader 过渡到 Kernel 阶段的信任链安全。</p>
+<p>传统上，在使用 GRUB 作为 Bootloader 启动一个 Linux 系统时，GRUB 需要分别加载 vmlinuz (Linux Kernel)、initrd (initramfs) 和 grub.cfg，但是 Secure Boot 只能验证 PE/COFF 格式的文件（也就是 UEFI 可执行文件），比如 Linux Kernel，而无法验证 initramfs 和 grub.cfg，因此攻击者可以通过恶意篡改 initramfs 和 grub.cfg 来侵入内核/加载恶意植入的内核从而攻击受害者的系统。除此之外，在 TPM 中，计算 PCR 需要将每个文件的 hash 按顺序都滚进 PCR 中，如果这个阶段被拆成了许多小文件、或者加载顺序不固定，这对于计算 PCR 都是不太友好的。</p>
+<p>因此，UKI 把所有从 Bootloader 阶段过渡到 Kernel 阶段所需要的信息都打包到一个单一的 UEFI 可执行文件中，交给 Secure Boot 一次性验证，不仅提高了安全性，也方便 PCR 的计算。</p>
+<p>systemd-ukify 是一个常见的打包 UKI 镜像的工具，一个简单的示例如下所示：</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>$<span class="w"> </span>sudo<span class="w"> </span>ukify<span class="w"> </span>build<span class="w"> </span><span class="se">\ </span>
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="w">  </span>--linux<span class="o">=</span>/boot/vmlinuz-linux<span class="w"> </span><span class="se">\ </span>
+<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a><span class="w">  </span>--initrd<span class="o">=</span>/boot/initramfs-linux.img<span class="w"> </span><span class="se">\ </span>
+<a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a><span class="w">  </span>--cmdline<span class="o">=</span><span class="s2">"root=UUID=... rw quiet"</span><span class="w"> </span><span class="se">\ </span>
+<a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a><span class="w">  </span>--os-release<span class="o">=</span>@/etc/os-release<span class="w"> </span><span class="se">\ </span>
+<a id="__codelineno-23-6" name="__codelineno-23-6" href="#__codelineno-23-6"></a><span class="w">  </span>--uname<span class="o">=</span><span class="m">7</span>.3.6-arch1-1<span class="w"> </span><span class="se">\ </span>
+<a id="__codelineno-23-7" name="__codelineno-23-7" href="#__codelineno-23-7"></a><span class="w">  </span>--output<span class="o">=</span>./linux-7.3.6-arch1-1.efi
+<a id="__codelineno-23-8" name="__codelineno-23-8" href="#__codelineno-23-8"></a>Wrote<span class="w"> </span>unsigned<span class="w"> </span>linux-7.3.6-arch1-1.efi
+</code></pre></div>
+<p>如果需要由 systemd-ukify 对 UKI 签名，通过 Secure Boot 的信任，需要加上 <code>--secureboot-private-key=/path/to/db.key</code> 和 <code>--secureboot-certificate=/path/to/db.crt</code> 参数指定 db 私钥和证书；如果需要验证 PCR11，需要加上 <code>--pcr-private-key=/path/to/pcr.key</code> 和 <code>--pcr-public-key=/path/to/pcr.pub</code> 参数指定用于对于期望 PCR11 值的签名用私钥及验证用公钥。</p>
+<p>不过通常来说，我们不会直接使用 systemd-ukify，而是通过 kernel-install 等更上层的封装来随着内核和 initramfs 的更新自动打包 UKI 镜像并更新 Bootloader 中的启动条目。</p>
 <h2 id="init-process">init 进程<a class="headerlink" href="#init-process" title="Permanent link">&para;</a></h2>
 <p><code>init</code> 进程是 Linux 启动时运行的第一个进程，负责启动系统的各种服务并最终启动 shell。传统的 init 程序位于 <code>/sbin/init</code>，而现代发行版中它一般是指向 <code>/lib/systemd/systemd</code> 的软链接，即由 systemd 作为 PID 1 运行。</p>
 <p>PID 1 在 Linux 中有一些特殊的地位：</p>
@@ -4323,7 +4338,7 @@ Do not link to a "generic" man page for these commands -->
     <span class="md-icon" title="最后更新">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年9月4日 20:24:35 UTC">2026年9月4日</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年11月30日 12:46:50 UTC">2026年11月30日</span>
   </span>
 
     
@@ -4342,14 +4357,14 @@ Do not link to a "generic" man page for these commands -->
     
     <nav>
       
-        <a href="https://github.com/taoky" class="md-author" title="@taoky">
-          
-          <img src="https://avatars.githubusercontent.com/u/2109893?v=4&amp;size=72" alt="taoky">
-        </a>
-      
         <a href="https://github.com/Vertsineu" class="md-author" title="@Vertsineu">
           
           <img src="https://avatars.githubusercontent.com/u/97820175?v=4&amp;size=72" alt="Vertsineu">
+        </a>
+      
+        <a href="https://github.com/taoky" class="md-author" title="@taoky">
+          
+          <img src="https://avatars.githubusercontent.com/u/2109893?v=4&amp;size=72" alt="taoky">
         </a>
       
         <a href="https://github.com/apps/autofix-ci" class="md-author" title="@autofix-ci[bot]">
