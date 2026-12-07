@@ -1414,7 +1414,7 @@ Check
 
 FUSE 是在用户态实现的文件系统，依赖于用户态的 `libfuse` 库与内核的 `fuse` 模块（对应 `/dev/fuse` 设备）。目前在常见的发行版中你可能会注意到用户态的 FUSE 库有两个版本：`fuse2`（`fuse`）和 `fuse3`。一部分旧程序仍然依赖于 `fuse2`，但是其已经多年未维护，因此新的程序应当尽量使用 `fuse3`。
 
-常见的 FUSE 文件系统包括[用户态的 NTFS 实现（NTFS-3G）](https://github.com/tuxera/ntfs-3g)、网盘/对象存储的挂载（例如 [S3FS](https://github.com/s3fs-fuse/s3fs-fuse)）、[SSHFS](https://github.com/libfuse/sshfs) 等。
+常见的 FUSE 文件系统包括[用户态的 NTFS 实现（NTFS-3G）](https://github.com/tuxera/ntfs-3g)、网盘/对象存储的挂载（例如 [Rclone](https://rclone.org/commands/rclone_mount/) 和 [S3FS](https://github.com/s3fs-fuse/s3fs-fuse)）、[SSHFS](https://github.com/libfuse/sshfs) 等。
 
 可以使用你喜欢的编程语言编写 FUSE 文件系统，下面以 C 为例，在官方的 [example/hello.c](https://github.com/libfuse/libfuse/blob/c37518ff0bfff308e747a6989fe1a86857629e61/example/hello.c) 的基础上简化。在安装 `libfuse3-dev` 之后编写以下代码：
 
@@ -1579,7 +1579,7 @@ fusermount -u mountpoint/
           return fuse_main(argc, argv, &hello_oper, NULL);
         }
         ```
-    
+
     上述程序在运行后，访问路径会卡死，该进程也无法正常被 wait 回收，挂载点也无法 umount：
 
     ```shell
