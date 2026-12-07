@@ -110,10 +110,10 @@ GitHub 的 deploy keys 功能允许用户对特定仓库添加只用于该仓库
 
     ```shell
     cd .git
-    # RSA key pair
+    # RSA 4096 key pair
     ssh-keygen -f ./id_rsa -t rsa -b 4096 -N ""
-    # or ED25519 key pair
-    ssh-keygen -f ./id_ed25519 -t ed25519 -N ""
+    # or ECDSA NIST P384 key pair
+    ssh-keygen -f ./id_ecdsa -t ecdsa -b 384 -N ""
     ```
 
 2. 修改 `.git/config` 内容，在 `[core]` 这个 section 下添加：
@@ -121,10 +121,10 @@ GitHub 的 deploy keys 功能允许用户对特定仓库添加只用于该仓库
     ```ini
     [core]
 		# ...
-		# RSA key pair
+		# RSA 4096 key pair
 		sshCommand = ssh -i .git/id_rsa
-		# or ED25519 key pair
-		sshCommand = ssh -i .git/id_ed25519
+		# or ECDSA NIST P384 key pair
+		sshCommand = ssh -i .git/id_ecdsa
     ```
 
 3. 将公钥（**以 `.pub` 结尾，别将私钥发给其他任何人！**）添加到仓库设置的 deploy keys 中。
