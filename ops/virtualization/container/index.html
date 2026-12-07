@@ -4142,6 +4142,15 @@
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="go">root           1  0.0  0.0  10876  4568 pts/17   S    21:42   0:00 bash</span>
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="go">root           2  0.0  0.0  14020  4464 pts/17   R+   21:42   0:00 ps aux</span>
 </code></pre></div>
+<div class="admonition note" id="pid-namespace-exit-enomem">
+<p class="admonition-title">内存充足，但是 Cannot allocate memory？&#8288;<a class="headerlink" href="#pid-namespace-exit-enomem" title="Permanent link">&para;</a></p>
+<p>当一个 PID 命名空间里的 PID 1 进入退出流程时，内核会先停止在该命名空间中分配新的 PID，再向其中的其他进程发送 <code>SIGKILL</code> 并等待它们退出。
+此时，如果你尝试通过 <code>fork()</code> 或 <code>clone()</code> 在该命名空间中创建进程，即使系统内存充足，你也可能会看到 Cannot allocate emory 这样的报错（它是 errno <code>ENOMEM</code> 的说明文字）。</p>
+<p>一个例子是，如果容器里有进程因 I/O 阻塞或内核死锁而陷入无法被 <code>SIGKILL</code> 打断的等待（可表现为 <code>D</code> 状态），该容器的 PID 1 就会一直卡在等待该进程退出的阶段。
+<a href="../../storage/filesystem/#fuse-deadlock-solution">FUSE 产生的死锁</a>是另一种可能导致容器在退出阶段卡死的原因。
+<a href="https://man7.org/linux/man-pages/man7/pid_namespaces.7.html"><code>pid_namespaces(7)</code></a> 对此有详细的说明。</p>
+<p>你可能会联想到一个非常相似的场景：内核会在磁盘充足的情况下返回 <code>ENOSPC</code>（no space left on device），而原因是文件系统的 inode 满了。</p>
+</div>
 <div class="admonition tip" id="bind-mount">
 <p class="admonition-title">bind mount&#8288;<a class="headerlink" href="#bind-mount" title="Permanent link">&para;</a></p>
 <p>对容器、沙盒等应用来说，在建立 mount 命名空间后一般都需要切换根目录到新位置（<a href="https://man7.org/linux/man-pages/man2/pivot_root.2.html">pivot_root(2)</a>）。但是很多时候，我们需要将主机的某个目录或者文件挂载进来，这就需要用到 bind mount 了。bind mount 可以以挂载点的形式将某个文件或者目录「挂载」到其他地方。使用 <a href="https://man7.org/linux/man-pages/man8/mount.8.html">mount(8)</a> 命令可以实现 bind mount：</p>
@@ -5180,6 +5189,7 @@ Docker 会在 filter 表的 <code>FORWARD</code> 链中添加这样的规则：<
 <li>处理僵尸进程。当一个进程的父进程结束之后，这个进程的父进程就会变成 PID 1。当该进程结束之后，PID 1 需要妥善「收尸」，否则系统中会存在大量的僵尸进程占用资源。</li>
 <li>传递信号。PID 1 需要将 <code>SIGTERM</code>、<code>SIGINT</code> 等信号转发给实际的服务程序。</li>
 </ol>
+<p>如果 PID 1 卡在退出流程中，尝试在容器内创建进程可能会收到 <code>ENOMEM</code>。参见<a href="#pid-namespace-exit-enomem">「PID 1 退出时创建进程可能报 ENOMEM」</a>。</p>
 <p>根据 <a href="https://github.com/krallin/tini/issues/8#issuecomment-146135930">tini Issue #8</a> 的讨论，如果 <code>bash</code> 为 PID 1，那么处理僵尸进程的事情确实不需要操心，但是 <code>bash</code> 默认不会帮忙传递信号——这意味着如果执行 <code>docker stop</code>，那么 <code>bash</code> 自己吞掉信号之后什么都不会发生——这个命令会卡住比较长的时间，直到超时之后被强制杀死，无法做到优雅地退出（gracefully exit）。</p>
 <p>特别地，实际的服务程序也需要恰当处理信号，特别是在作为 PID 1 的时候（因为 PID 1 进程不像其他进程，没有默认的信号 handler）。例如，Python 不会特殊处理信号，因此作为容器启动进程（PID 1）收到 <code>SIGTERM</code>（<code>docker stop</code> 发送的信号）时，什么都不会做：</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-78-1" name="__codelineno-78-1" href="#__codelineno-78-1"></a><span class="gp">$ </span>sudo<span class="w"> </span>docker<span class="w"> </span>run<span class="w"> </span>-it<span class="w"> </span>--rm<span class="w"> </span>--name<span class="o">=</span>python-signal<span class="w"> </span>python<span class="w"> </span>bash
@@ -5642,7 +5652,7 @@ Do not link to a "generic" man page for these commands -->
     <span class="md-icon" title="最后更新">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年10月18日 16:21:01 UTC">2026年10月18日</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月7日 07:21:54 UTC">2026年12月7日</span>
   </span>
 
     
@@ -5661,6 +5671,11 @@ Do not link to a "generic" man page for these commands -->
     
     <nav>
       
+        <a href="https://github.com/iBug" class="md-author" title="@iBug">
+          
+          <img src="https://avatars.githubusercontent.com/u/7273074?v=4&amp;size=72" alt="iBug">
+        </a>
+      
         <a href="https://github.com/MirageTurtle" class="md-author" title="@MirageTurtle">
           
           <img src="https://avatars.githubusercontent.com/u/60972592?v=4&amp;size=72" alt="MirageTurtle">
@@ -5674,11 +5689,6 @@ Do not link to a "generic" man page for these commands -->
         <a href="https://github.com/taoky" class="md-author" title="@taoky">
           
           <img src="https://avatars.githubusercontent.com/u/2109893?v=4&amp;size=72" alt="taoky">
-        </a>
-      
-        <a href="https://github.com/iBug" class="md-author" title="@iBug">
-          
-          <img src="https://avatars.githubusercontent.com/u/7273074?v=4&amp;size=72" alt="iBug">
         </a>
       
       
