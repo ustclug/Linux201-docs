@@ -99,6 +99,17 @@ root           1  0.0  0.0  10876  4568 pts/17   S    21:42   0:00 bash
 root           2  0.0  0.0  14020  4464 pts/17   R+   21:42   0:00 ps aux
 ```
 
+!!! note "内存充足，但是 Cannot allocate memory？" {#pid-namespace-exit-enomem}
+
+    当一个 PID 命名空间里的 PID 1 进入退出流程时，内核会先停止在该命名空间中分配新的 PID，再向其中的其他进程发送 `SIGKILL` 并等待它们退出。
+    此时，如果你尝试通过 `fork()` 或 `clone()` 在该命名空间中创建进程，即使系统内存充足，你也可能会看到 Cannot allocate emory 这样的报错（它是 errno `ENOMEM` 的说明文字）。
+
+    一个例子是，如果容器里有进程因 I/O 阻塞或内核死锁而陷入无法被 `SIGKILL` 打断的等待（可表现为 `D` 状态），该容器的 PID 1 就会一直卡在等待该进程退出的阶段。
+    [FUSE 产生的死锁](../storage/filesystem.md#fuse-deadlock-solution)是另一种可能导致容器在退出阶段卡死的原因。
+    [`pid_namespaces(7)`](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html) 对此有详细的说明。
+
+    你可能会联想到一个非常相似的场景：内核会在磁盘充足的情况下返回 `ENOSPC`（no space left on device），而原因是文件系统的 inode 满了。
+
 !!! tip "bind mount" {#bind-mount}
 
     对容器、沙盒等应用来说，在建立 mount 命名空间后一般都需要切换根目录到新位置（[pivot_root(2)][pivot_root.2]）。但是很多时候，我们需要将主机的某个目录或者文件挂载进来，这就需要用到 bind mount 了。bind mount 可以以挂载点的形式将某个文件或者目录「挂载」到其他地方。使用 [mount(8)][mount.8] 命令可以实现 bind mount：
@@ -1444,6 +1455,8 @@ services:
 
     1. 处理僵尸进程。当一个进程的父进程结束之后，这个进程的父进程就会变成 PID 1。当该进程结束之后，PID 1 需要妥善「收尸」，否则系统中会存在大量的僵尸进程占用资源。
     2. 传递信号。PID 1 需要将 `SIGTERM`、`SIGINT` 等信号转发给实际的服务程序。
+
+    如果 PID 1 卡在退出流程中，尝试在容器内创建进程可能会收到 `ENOMEM`。参见[「PID 1 退出时创建进程可能报 ENOMEM」](#pid-namespace-exit-enomem)。
 
     根据 [tini Issue #8](https://github.com/krallin/tini/issues/8#issuecomment-146135930) 的讨论，如果 `bash` 为 PID 1，那么处理僵尸进程的事情确实不需要操心，但是 `bash` 默认不会帮忙传递信号——这意味着如果执行 `docker stop`，那么 `bash` 自己吞掉信号之后什么都不会发生——这个命令会卡住比较长的时间，直到超时之后被强制杀死，无法做到优雅地退出（gracefully exit）。
 
