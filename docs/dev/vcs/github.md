@@ -100,6 +100,16 @@ git config --global gpg.format ssh
 git config --global user.signingkey ~/.ssh/yourkey.pub
 ```
 
+!!! tip "直接在 `user.signingkey` 中填写公钥" {#signingkey-with-pubkey-text}
+
+    `user.signingkey` 也支持直接给出以 `key::` 为前缀的公钥：
+
+    ```shell
+    git config --global user.signingkey "key::ecdsa-sha2-nistp384 AAAA...."
+    ```
+
+    如果公钥第一列中算法是 `ssh-` 开头的，也可以省略 `key::`（不建议）。
+
 ## Deploy Keys {#github-deploy-keys}
 
 GitHub 的 deploy keys 功能允许用户对特定仓库添加只用于该仓库的 SSH key，在需要将仓库 clone 到其它机器，但又不希望该机器有用户的全部权限时很有用。但是，GitHub 不允许同一个 SSH key 用在多个仓库上，对于需要在同一机器上 clone 多仓库的场景带来了不便。

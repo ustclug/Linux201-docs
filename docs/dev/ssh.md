@@ -248,6 +248,10 @@ Host example
   IdentityAgent ~/example-agent.sock
 ```
 
+!!! note "`ssh-keygen` 不使用 `IdentityAgent` 选项" {#ssh-keygen-use-env}
+
+    `ssh-keygen` 不会阅读 SSH 的 config 文件，因此如果需要使用 SSH Agent 来签名，则还是需要设置 `SSH_AUTH_SOCK` 环境变量。
+
 !!! tip "指定 SSH agent 中特定密钥" {#specify-specific-ssh-key-in-agent}
 
     默认情况下，SSH 客户端会依次尝试 SSH agent 中的所有密钥（如果有 SSH agent）、`IdentityFile` 指定的所有密钥（如果配置 `IdentityFile`）和默认密钥（如果没有配置 `IdentityFile`）。当 SSH agent 中管理的密钥较多时，多次错误尝试容易导致 `Too many authentication failures` 错误。可以使用 `IdentityFile` 与 `IdentitiesOnly` 来使用特定密钥，从而避免相关错误。考虑到部分场景（例如使用密码管理器提供的 SSH agent）下，本地环境中不会存储私钥，可以在本地存储公钥并在 `IdentityFile` 选项中指定相应公钥来使用对应身份凭证。例如：
@@ -518,6 +522,43 @@ sshfs -o idmap=user host:/work local
 ```
 
 `idmap=user` 会将远程登录用户的 UID/GID 映射为本地执行挂载用户的 UID/GID。因此远端由该用户拥有的文件会显示为本地当前用户拥有；其他 UID/GID 仍然保留。更多选项请参见 [sshfs(1)][sshfs.1]。
+
+## 文件签名 {#file-sign}
+
+可以使用 `ssh-keygen` 命令，利用 SSH 私钥为文件签名，公钥认证签名。例如希望用某对密钥为本文档签名：
+
+```console
+$ ssh-keygen -Y sign -f ~/.ssh/id_ecdsa -n file docs/dev/ssh.md
+Signing file docs/dev/ssh.md
+Write signature to docs/dev/ssh.md.sig
+```
+
+其中 `-n` 设置了签名的「命名空间」，后面可以是任意值（只要验证的时候使用相同的命名空间即可）。输出的签名文件类似如下：
+
+```ssh
+-----BEGIN SSH SIGNATURE-----
+（省略）
+-----END SSH SIGNATURE-----
+```
+
+签名中包含了命名空间、使用的哈希算法（一般为 sha512）以及公钥信息。验证方需要先从可信渠道获取到签名者的公钥，创建一个 `allowed_signers` 文件填进去（类似于 `authorized_keys`）：
+
+```text title="allowed_signers"
+user@example.com ecdsa-sha2-nistp384 AAAA...
+```
+
+然后验证：
+
+```console
+$ ssh-keygen -Y verify -f allowed_signers -I user@example.com -n file -s docs/dev/ssh.md.sig < docs/dev/ssh.md
+Good "file" signature for user@example.com with ECDSA key SHA256:（省略）
+```
+
+!!! tip "使用 age 来加密数据" {#age-encryption}
+
+    可能你的需求不是签名，而是加密。但是，SSH 密钥并不是为加密设计的。如果有此类需求，建议使用 [age](https://github.com/filosottile/age)。age 非常容易上手使用（特别是相比于 GPG 来说），其也支持使用 RSA 和 Ed25519 算法的 SSH 密钥来做加解密（尽管随着近期后量子的推进，已经[不再建议这么使用了](https://age-encryption.org/pq-warning)）。
+
+    age 不支持签名。如果想要一个比 `ssh-keygen` 简单，和 age 一样简洁的工具，可以考虑使用 [OpenBSD 开发的 signify](https://codeberg.org/aperezdc/signify) 或者 [minisign](https://github.com/jedisct1/minisign)。
 
 ## 服务端配置 {#sshd-config}
 
