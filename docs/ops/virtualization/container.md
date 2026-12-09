@@ -121,7 +121,7 @@ root           2  0.0  0.0  14020  4464 pts/17   R+   21:42   0:00 ps aux
     sudo mount --rbind /dir1 /dir2
     ```
 
-    另一个关键的参数是挂载传播（mount propagation），它决定了某个挂载点内部子挂载点的变化是否会传播到它自己的其他「分身」（bind mount 或者其他的 mount namespace）上面。有四种不同的传播模式：
+    另一个关键的参数是挂载传播（mount propagation），它决定了某个挂载点**内部子挂载点的变化**是否会传播到它自己的其他「分身」（bind mount 或者其他的 mount namespace）上面。有四种不同的传播模式：
 
     - shared：传播、接受变化，这一般是主机环境的默认值
     - private：不传播、不接受变化
@@ -129,6 +129,8 @@ root           2  0.0  0.0  14020  4464 pts/17   R+   21:42   0:00 ps aux
     - unbindable：不传播、不接受变化，也不允许被 bind mount
 
     在这四项参数前面加上 `r` 就代表递归设置行为。一般来讲，容器都会选择 `rprivate` 传播模式，防止容器与主机之间互相影响。在特定需求情况下（例如[这个 issue](https://github.com/ustclug/Yuki/issues/134)），可以视情况选择 `rslave` 或者 `rshared` 传播模式。[Docker 支持相关的设置](https://docs.docker.com/engine/storage/bind-mounts/#configure-bind-propagation)。
+    
+    需要注意的是，传播参数不影响 `unshare` 时的行为。**`unshare` mount namespace 会复制一份当前 mount namespace 所有的挂载点（即使 unbindable 也是如此）**。如果不希望某个挂载点出现在 unshare 之后的 mount namespace 里面，但是不得不出现在父 mount namespace 中，只能 unshare 之后再 umount，或者像容器一样，准备一个新根的目录，unshare 之后只把需要的东西 bind 过去，然后用 `pivot_root` 切换当前 mount namespace 的根目录后卸载旧的根目录。
 
 另外，有一种**用户命名空间**，允许非 root 用户创建新的用户命名空间（这也是 rootless 容器的基础），让我们简单试一试：
 
