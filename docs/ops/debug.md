@@ -988,6 +988,12 @@ iperf 工具可以用来测试两台主机之间的网络性能。目前 iperf �
 
     同时 server 端也会显示类似的输出。
 
+!!! tip "拆包与 fireperf" {#perf-split-fireperf}
+
+    以下内容根据 [Debian Developer Daniel Baumann](https://nm.debian.org/person/daniel/) 的[介绍博客](blog.daniel-baumann.ch/posts/20261122-1.html)修改。
+
+    从 Debian Forky 开始，`iperf` 与 `iperf3` 这两个包会拆成服务端和客户端实现（`iperf-client`/`iperf-server` 与 `iperf3-client`/`iperf3-server`），同时 [fireperf](https://www.ipfire.org/fireperf) 也引入了 Debian。fireperf 实现了与 iperf3 兼容的服务端，以及与 iperf2/iperf3 兼容的客户端。相比 iperf3，fireperf 可以在终端显示实时的流量图，并且在高速网络测速上 CPU 的开销更小。
+
 ### 网络抓包 {#network-packet-capture}
 
 `tcpdump` 工具可以用于在服务器上抓包，基础的命令如下：
