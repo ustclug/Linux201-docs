@@ -1441,7 +1441,7 @@ controlC0  controlC3  controlC6  pcmC0D0c  pcmC1D8p  pcmC2D7p  pcmC4D0c  pcmC5D0
 
     > When set, access to this device is tied to an active seat. As the session on the seat becomes active or inactive, access to the device is updated accordingly.
 
-    当 [systemd-logind](../ops/service.md#logind) 看到标签之后，就会在开启 session 的时候通过 [ACL](./dac-mac.md#acl) 给设备添加对应用户的访问权限：
+    当 [systemd-logind](../ops/service.md#logind) 看到标签之后，就会在开启 session 的时候通过 [ACL](../ops/accounts.md#acl) 给设备添加对应用户的访问权限：
 
     ```console
     $ getfacl /dev/snd/controlC0

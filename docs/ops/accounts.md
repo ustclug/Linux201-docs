@@ -84,6 +84,82 @@ info: Adding user `test' to group `users' ...
 
     类似地，Debian 也不推荐直接使用 [`userdel(8)`][userdel.8] 命令来删除用户，并提供了 [`deluser(8)`][deluser.8] 命令。
 
+### 文件系统 ACL {#acl}
+
+在传统 Unix 的权限管理中，每个文件有用户（user）、用户组（group）和其他人（others）三种对象（UGO），每种对象都可以设置读、写、执行等权限。但是在某些情况下，这样的权限设置粒度不够细致：如果只希望给某几个用户读取权限，另外几个用户写入权限，其他用户无法访问，那么传统的模型就无法满足这个约束。基于被撤回的 POSIX 草案 POSIX.1e 的文件系统 ACL 机制被包括 Linux 在内的许多类 Unix 系统实现，为这种复杂场景下的文件权限设置提供了帮助。对应的文档为 [acl.5][acl.5]。此外还有更类似于 Windows 的 NFSv4 ACL，由于在 Linux 上目前仅在 NFS 有支持，以下不做介绍。
+
+[getfacl][getfacl.1] 与 [setfacl][setfacl.1] 是查看与设置文件 ACL 的工具。对没有特殊配置 ACL 的文件，`getfacl` 会直接输出 UGO 的信息：
+
+```console
+$ getfacl /etc/passwd
+getfacl: Removing leading '/' from absolute path names
+# file: etc/passwd
+# owner: root
+# group: root
+user::rw-
+group::r--
+other::r--
+```
+
+而对有特殊配置 ACL 的文件，使用 `ls -l` 可以观察到额外的 `+` 号，并且 `getfacl` 会显示详细的 ACL 信息：
+
+```console
+$ ls -l /dev/uinput
+crw-rw----+ 1 root input 10, 223 Dec  8 03:51 /dev/uinput
+$ getfacl /dev/uinput
+getfacl: Removing leading '/' from absolute path names
+# file: dev/uinput
+# owner: root
+# group: input
+user::rw-
+user:brltty:rw-
+user:username:rw-
+group::rw-
+mask::rw-
+other::---
+```
+
+ACL 中可以使用 `setfacl` 给指定的用户和指定的组设置、取消权限：
+
+```sh
+# 设置 alice 用户可读写
+sudo setfacl --modify u:alice:rw ./test
+# 设置 group1 组只读
+sudo setfacl --modify g:group1:r ./test
+# 移除 group1 组的 ACL
+sudo setfacl --remove g:group1 ./test
+```
+
+内核匹配时会按照下面的顺序选择：
+
+1. 是否是文件的所有者
+2. 是否匹配特定用户的 ACL
+3. 是否属于文件的所有组，或者特定组的 ACL。任意一个的权限满足要求即可。
+4. 选择 other
+
+在发现匹配项之后，就会直接选择对应的权限（例如，如果匹配了特定用户 ACL，那么就会直接使用特定用户 ACL 中的 rwx 设置，不会再看组权限等）。
+
+!!! note "mask" {#acl-mask}
+
+    可以注意到 `getfacl` 的输出里面还有一个 mask。这个 mask 限制了特定用户的 ACL 和所有组、特定组的 ACL 的权限不能超过 mask 中的设置。事实上，在有 ACL mask 条目的情况下，mask 会被映射为 UGO 权限中的组权限：
+
+    ```console
+    $ ls -l test
+    -rw-rw-r--+ 1 username username 0 Dec 13 15:31 test
+    $ getfacl test
+    # file: test
+    # owner: username
+    # group: username
+    user::rw-
+    group::r--
+    mask::rw-
+    other::r--
+    ```
+
+    mask 的存在主要是为了兼容不支持 ACL 的程序，保持语义尽量仍然与预期一致。例如 `chmod 600` 的语义是，除了所有者以外，其他人都无法读取，在这里会把 mask 和 other 的权限清空，同时保留原有的 ACL 设置不变，避免非预期清空 ACL 设置。
+
+对目录来说，还可以设置默认 ACL，应用于在目录中创建的新文件。
+
 ### PAM 认证 {#pam}
 
 !!! tip "认证（Authentication）和授权（Authorization）的区别" {#authentication-authorization}

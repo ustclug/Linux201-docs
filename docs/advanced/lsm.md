@@ -2,6 +2,6 @@
 icon: material/security-network
 ---
 
-# DAC 与 MAC
+# Linux 安全模块简介
 
 !!! warning "本文编写中"

@@ -357,7 +357,7 @@ Ambient set =
 
     可阅读 [LWN.net 的相关文章](https://lwn.net/Articles/486306/) 了解更多。
 
-除了以上提到的安全技术外，例如 Docker 等容器还会使用如 AppArmor、SELinux 等 MAC（Mandatory Access Control）机制进一步限制容器权限。这一部分会在[高级内容的「DAC 与 MAC」部分](../../advanced/dac-mac.md)进一步介绍。
+除了以上提到的安全技术外，例如 Docker 等容器还会使用如 AppArmor、SELinux 等 MAC（Mandatory Access Control）机制进一步限制容器权限。这一部分会在[高级内容的「Linux 安全模块简介」部分](../../advanced/lsm.md)进一步介绍。
 
 ### Overlay 文件系统 {#overlayfs}
 

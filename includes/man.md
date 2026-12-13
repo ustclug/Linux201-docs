@@ -9,6 +9,7 @@
 <!-- man 1 -->
 
 [apt-transport-mirror.1]: https://manpages.debian.org/unstable/apt/apt-transport-mirror.1.en.html
+[getfacl.1]: https://man7.org/linux/man-pages/man1/getfacl.1.html
 [git.1]: https://git-scm.com/docs/git
 [git-bisect.1]: https://git-scm.com/docs/git-bisect
 [git-fetch.1]: https://git-scm.com/docs/git-fetch
@@ -20,6 +21,7 @@
 [rsync.1]: https://man7.org/linux/man-pages/man1/rsync.1.html
 [sacctmgr.1]: https://slurm.schedmd.com/sacctmgr.html
 [scrun.1]: https://slurm.schedmd.com/scrun.html
+[setfacl.1]: https://man7.org/linux/man-pages/man1/setfacl.1.html
 [sshfs.1]: https://man7.org/linux/man-pages/man1/sshfs.1.html
 [ssh-keygen.1]: https://man7.org/linux/man-pages/man1/ssh-keygen.1.html
 [systemd-run.1]: https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html
@@ -54,6 +56,7 @@
 
 <!-- man 5 -->
 
+[acl.5]: https://man7.org/linux/man-pages/man5/acl.5.html
 [adduser.conf.5]: https://manpages.debian.org/stable/adduser/adduser.conf.5.en.html
 [apt.conf.5]: https://manpages.debian.org/unstable/apt/apt.conf.5.en.html
 [apt_preferences.5]: https://manpages.debian.org/unstable/apt/apt_preferences.5.en.html
