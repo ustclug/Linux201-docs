@@ -59,6 +59,36 @@ SADC_OPTIONS="-S DISK"
 
 ## atop
 
+[atop](https://github.com/Atoptool/atop) 初看上去像是加强版的 top，包含了大量的系统指标数据：
+
+![atop](../../images/atop.png)
+
+/// caption
+Debian 13 上 root 运行 atop 的截图
+///
+
+常用的快捷键如下：
+
+- 视图切换（小写）：可以在默认（**g**eneric）视图、内存（**m**emory）视图、磁盘（**d**isk）视图、命令（**c**ommand）视图、用户（**u**ser）汇总视图、同名进程（**p**rocess）汇总视图之间切换。
+- 排序（大写）：可以分别按 **C**PU 使用率、内存（**M**emory）使用率、磁盘（**D**isk）IO、网络（**N**etwork）排序，或者让 atop 自动（**A**uto）选择最紧缺的资源，按消耗从多到少排序。
+- atop 默认每 10s 刷新一次，可以按 **z** 暂停，**t** 立刻刷新，或者 **i** 来修改时间间隔。
+
+!!! note "部分指标需要 root 权限查看" {#atop-root}
+
+    诸如进程磁盘统计等指标依赖于 root 权限才能访问，因此为了获取完整信息，有必要时需要使用 root 运行 atop。
+
+!!! note "网络使用率的额外依赖" {#atop-network}
+
+    如果要让 atop 显示进程的网络使用情况，需要额外安装 [netatop](https://www.atoptool.nl/downloadnetatop.php) 内核模块，或者由字节开发的 [netatop-bpf](https://github.com/bytedance/netatop-bpf) eBPF 程序。
+
+不过，如果只是 top 的替代品的话，那么也不会在这里介绍。atop 最大的特点是，它可以在后台运行它的服务（`atop.service`），默认每隔 10 分钟（`Environment="LOGINTERVAL=600"`）获取一次系统指标，存储在 `/var/log/atop/` 中。可以添加 `-r` 参数读取：
+
+```sh
+atop -r /var/log/atop/atop_20261214
+```
+
+进入界面后，可以使用 **t** 跳到下一个时刻，**T** 到上一个时刻。**b** 可以指定需要查看的时间点之后的第一条记录。
+
 ## monit
 
 ## vnstat
