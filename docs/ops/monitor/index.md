@@ -6,7 +6,7 @@ icon: material/monitor-eye
 
 本部分介绍与指标监控、告警相关的内容，包括以下内容：
 
-- 本机指标：sar、netdata
+- 轻量级的本机指标收集方案
 - 集群指标收集方案：
     - Telegraf + InfluxDB
     - Prometheus
