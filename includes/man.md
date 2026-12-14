@@ -20,6 +20,7 @@
 [rrsync.1]: https://man7.org/linux/man-pages/man1/rrsync.1.html
 [rsync.1]: https://man7.org/linux/man-pages/man1/rsync.1.html
 [sacctmgr.1]: https://slurm.schedmd.com/sacctmgr.html
+[sar.1]: https://man7.org/linux/man-pages/man1/sar.1.html
 [scrun.1]: https://slurm.schedmd.com/scrun.html
 [setfacl.1]: https://man7.org/linux/man-pages/man1/setfacl.1.html
 [sshfs.1]: https://man7.org/linux/man-pages/man1/sshfs.1.html
@@ -148,6 +149,9 @@ Do not link to a "generic" man page for these commands -->
 [pam_umask.8]: https://man7.org/linux/man-pages/man8/pam_umask.8.html
 [pam_unix.8]: https://man7.org/linux/man-pages/man8/pam_unix.8.html
 [pam_wtmpdb.8]: https://manpages.debian.org/trixie/libpam-wtmpdb/pam_wtmpdb.8.en.html
+[sa1.8]: https://man7.org/linux/man-pages/man8/sa1.8.html
+[sa2.8]: https://man7.org/linux/man-pages/man8/sa2.8.html
+[sadc.8]: https://man7.org/linux/man-pages/man8/sadc.8.html
 [sg_unmap.8]: https://linux.die.net/man/8/sg_unmap
 [sg_write_same.8]: https://linux.die.net/man/8/sg_write_same
 [smartctl.8]: https://linux.die.net/man/8/smartctl
