@@ -4135,7 +4135,7 @@
 <p>在 UEFI 启动模式下，GRUB 通常位于 EFI 系统分区的 <code>\EFI\debian\grubx64.efi</code> 位置。其他发行版也可能为中间一层目录使用其他名称，例如 <code>\EFI\ubuntu\grubx64.efi</code>。</p>
 <p>如下图的 Example 1 所示，GRUB 不再使用 <code>boot.img</code> 和 <code>core.img</code> 分阶段加载的方式，而是直接通过 <code>/EFI/arch/grubx64.efi</code> 这个单一的文件被 UEFI 加载执行。</p>
 <p><img alt="GRUB 在 UEFI 启动模式下的分区布局示例" src="../../images/grub-uefi-partition-layout.jpg" width="2048" height="659" /></p>
-<p class="caption">GRUB 在 UEFI 启动模式下的分区布局示例</p>
+<p class="caption">GRUB 在 UEFI 启动模式下的分区布局示例<sup id="fnref:grub-uefi-partition-layout"><a class="footnote-ref" href="#fn:grub-uefi-partition-layout">8</a></sup></p>
 <div class="admonition tip" id="use-grub-console">
 <p class="admonition-title">使用 GRUB Console 启动&#8288;<a class="headerlink" href="#use-grub-console" title="Permanent link">&para;</a></p>
 <p>通常，GRUB 会通过 <code>/boot/grub/grub.cfg</code> 中配置好的 menuentry 生成一个可供用户选择的启动菜单，用户可以通过键盘上下方向键选择要启动的 menuentry，并按下回车键来启动。</p>
@@ -4236,7 +4236,7 @@
 <h2 id="initramfs">initramfs<a class="headerlink" href="#initramfs" title="Permanent link">&para;</a></h2>
 <p>早期 Linux 内核采用整体静态编译的方式，把根文件系统驱动、磁盘驱动都编进内核，开机后可以直接挂载根分区。但随着硬件种类爆发式增长，LVM、软 RAID、LUKS 全盘加密等需求出现，内核开始把驱动做成可加载模块，只有需要的时候才会从存储介质中按需加载驱动。但是这又带来一个新的问题，在内核没有存储介质的驱动的时候，内核怎么挂载根文件系统，从存储介质中读取驱动？因此，内核在启动过程中就需要一个临时的、过渡阶段的根文件系统，以便内核从中读取存储介质的驱动，并做好准备工作，再切换到存储介质中的根文件系统，这便是 initrd/initramfs 的作用。</p>
 <p>1996 年 3 月 12 日，Linux 1.3.73 发布，新增了对 initrd（Initial RAM Disk）的支持。</p>
-<p>initrd 本质上是一个块设备镜像（通常是 ext2 等文件系统格式），启动时由 bootloader 连同内核一起加载进内存，并通过 Boot Protocol（x86）、Device Tree（arm/arm64/riscv 等）等机制告知内核。内核在启动过程中会把 initrd 当作块设备挂载为临时根文件系统，并执行位于 <code>/linuxrc</code> 的初始化程序，在做完必要的初始化后，将真正存放根文件系统的设备的设备号写入 <code>/proc/sys/kernel/real-root-dev</code>，然后退出，再由内核挂载真正的根文件系统，最后执行位于 <code>/sbin/init</code><sup id="fnref:what's-the-init"><a class="footnote-ref" href="#fn:what's-the-init">8</a></sup> 的程序作为 init 进程。</p>
+<p>initrd 本质上是一个块设备镜像（通常是 ext2 等文件系统格式），启动时由 bootloader 连同内核一起加载进内存，并通过 Boot Protocol（x86）、Device Tree（arm/arm64/riscv 等）等机制告知内核。内核在启动过程中会把 initrd 当作块设备挂载为临时根文件系统，并执行位于 <code>/linuxrc</code> 的初始化程序，在做完必要的初始化后，将真正存放根文件系统的设备的设备号写入 <code>/proc/sys/kernel/real-root-dev</code>，然后退出，再由内核挂载真正的根文件系统，最后执行位于 <code>/sbin/init</code><sup id="fnref:what's-the-init"><a class="footnote-ref" href="#fn:what's-the-init">9</a></sup> 的程序作为 init 进程。</p>
 <p>其中，内核执行 <code>/linuxrc</code>，写入设备号，交给内核挂载的整个过程被称之为 change_root。</p>
 <p>2000 年 1 月 28 日，Linux 2.3.41 发布，新增了 <code>pivot_root</code> 系统调用。</p>
 <p><code>pivot_root</code> 系统调用的目的就是替代之前 change_root 必须由内核读取 <code>/proc/sys/kernel/real-root-dev</code>，由内核线程挂载真实根文件目录系统的逻辑，从而将切换根文件系统的逻辑变成由用户态程序主动调用。此后，使用 <code>pivot_root</code> 变成推荐做法，change_root 机制不被推荐使用。</p>
@@ -4335,10 +4335,13 @@ Do not link to a "generic" man page for these commands -->
 <p><a href="https://docs.kernel.org/arch/x86/boot.html#special-command-line-options">https://docs.kernel.org/arch/x86/boot.html#special-command-line-options</a>&#160;<a class="footnote-backref" href="#fnref:special-command-line-options" title="Jump back to footnote 6 in the text">&#8617;</a></p>
 </li>
 <li id="fn:grub-bios-partition-layout">
-<p><a href="https://en.wikipedia.org/wiki/File:GNU_GRUB_components.svg">https://en.wikipedia.org/wiki/File:GNU_GRUB_components.svg</a>&#160;<a class="footnote-backref" href="#fnref:grub-bios-partition-layout" title="Jump back to footnote 7 in the text">&#8617;</a></p>
+<p><a href="https://en.wikipedia.org/wiki/File:GNU_GRUB_components.svg">https://en.wikipedia.org/wiki/File:GNU_GRUB_components.svg</a>，CC-BY-SA 3.0，By ScotXW。&#160;<a class="footnote-backref" href="#fnref:grub-bios-partition-layout" title="Jump back to footnote 7 in the text">&#8617;</a></p>
+</li>
+<li id="fn:grub-uefi-partition-layout">
+<p>描改自 <a href="https://en.wikipedia.org/wiki/File:GNU_GRUB_components.svg">https://en.wikipedia.org/wiki/File:GNU_GRUB_components.svg</a>。&#160;<a class="footnote-backref" href="#fnref:grub-uefi-partition-layout" title="Jump back to footnote 8 in the text">&#8617;</a></p>
 </li>
 <li id="fn:what's-the-init">
-<p>实际上，还有 <code>/etc/init</code>、<code>/bin/init</code>、<code>/bin/sh</code> 等其他待选项，但是在早期版本中内核对于这几个程序的优先级关系经常会变动，所以只取最具代表性的 <code>/sbin/init</code>，具体逻辑可在内核源代码的 <code>init/main.c</code> 中找到。&#160;<a class="footnote-backref" href="#fnref:what's-the-init" title="Jump back to footnote 8 in the text">&#8617;</a></p>
+<p>实际上，还有 <code>/etc/init</code>、<code>/bin/init</code>、<code>/bin/sh</code> 等其他待选项，但是在早期版本中内核对于这几个程序的优先级关系经常会变动，所以只取最具代表性的 <code>/sbin/init</code>，具体逻辑可在内核源代码的 <code>init/main.c</code> 中找到。&#160;<a class="footnote-backref" href="#fnref:what's-the-init" title="Jump back to footnote 9 in the text">&#8617;</a></p>
 </li>
 </ol>
 </div>
@@ -4362,7 +4365,7 @@ Do not link to a "generic" man page for these commands -->
     <span class="md-icon" title="最后更新">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年11月30日 13:54:21 UTC">2026年11月30日</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月15日 18:15:47 UTC">2026年12月15日</span>
   </span>
 
     
@@ -4381,14 +4384,14 @@ Do not link to a "generic" man page for these commands -->
     
     <nav>
       
-        <a href="https://github.com/Vertsineu" class="md-author" title="@Vertsineu">
-          
-          <img src="https://avatars.githubusercontent.com/u/97820175?v=4&amp;size=72" alt="Vertsineu">
-        </a>
-      
         <a href="https://github.com/taoky" class="md-author" title="@taoky">
           
           <img src="https://avatars.githubusercontent.com/u/2109893?v=4&amp;size=72" alt="taoky">
+        </a>
+      
+        <a href="https://github.com/Vertsineu" class="md-author" title="@Vertsineu">
+          
+          <img src="https://avatars.githubusercontent.com/u/97820175?v=4&amp;size=72" alt="Vertsineu">
         </a>
       
         <a href="https://github.com/apps/autofix-ci" class="md-author" title="@autofix-ci[bot]">
