@@ -132,6 +132,12 @@ root           2  0.0  0.0  14020  4464 pts/17   R+   21:42   0:00 ps aux
     
     需要注意的是，传播参数不影响 `unshare` 时的行为。**`unshare` mount namespace 会复制一份当前 mount namespace 所有的挂载点（即使 unbindable 也是如此）**。如果不希望某个挂载点出现在 unshare 之后的 mount namespace 里面，但是不得不出现在父 mount namespace 中，只能 unshare 之后再 umount，或者像容器一样，准备一个新根的目录，unshare 之后只把需要的东西 bind 过去，然后用 `pivot_root` 切换当前 mount namespace 的根目录后卸载旧的根目录。
 
+!!! note "PID namespace 导致的设计冲突" {#pid-ns-design}
+
+    传统上，开发者可能会假设一台机器上 PID 一定是全局唯一的。但在引入了 PID namespace 之后，这样的假设就不再成立了。其中一个例子是 Linux 下常用的系统托盘标准 [StatusNotifierItem](https://specifications.freedesktop.org/status-notifier-item/latest/status-notifier-item.html) 的早期 KDE 实现要求应用程序注册自己的 well-known name 为 `org.kde.StatusNotifierItem-<PID>-<ID>`。问题在于，在沙盒场景下，使用了 PID namespace 后，PID 就不再是唯一的了，不仅不同的应用之间的 StatusNotifierItem 很可能会互相冲突（因为在 namespace 里面应用的 PID 会很小，例如 1、2、3 之类），沙盒也无法设置细粒度的明确的 DBus 规则来限制。因此目前的主流托盘实现都支持绕过原本的协议，不再注册 well-known name，而是直接向托盘（`StatusNotifierWatcher`）注册自己的 unique name 或者 object path。
+
+    另一个例子是，使用 PID 文件（在固定路径写入包含 PID 的文件）来保证系统中同时只有一个实例运行的程序在容器中很可能拿到很小的 PID。假设程序作为容器的 PID 1 运行，异常退出后留下了内容为 1 的 PID 文件。容器重启后，程序再次以 PID 1 运行，检查旧 PID 文件时发现 PID 1 确实存在（其实就是自己），于是就会误以为已有实例运行，拒绝启动。
+
 另外，有一种**用户命名空间**，允许非 root 用户创建新的用户命名空间（这也是 rootless 容器的基础），让我们简单试一试：
 
 ```console
