@@ -380,6 +380,7 @@ Linux 201 的 license 为 [CC BY-NC-SA 4.0 协议](https://creativecommons.org/l
 我们不接受以下的贡献：
 
 - 由 LLM 工具（例如 Claude Code）提交的极其简单（trivial）的 PR（例如修改错别字）。这样的 PR 会被直接关闭。
+- Commit author、committer 或 `Co-Authored-By` LLM 模型或工具的 PR。如果需要写在 commit message 中，请使用 `Assisted-By`。
 - 完全使用 LLM 工具进行思考与写作产生的贡献
 - PR 或 commit 中存在大量疑似 LLM 生成的废话的贡献
 - 使用 LLM 工具提交与 Linux 201 无关的 PR
