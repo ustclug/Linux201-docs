@@ -344,7 +344,7 @@ Linux 201 的 license 为 [CC BY-NC-SA 4.0 协议](https://creativecommons.org/l
 - Linux 201 的内容不可用于商业用途（包括但不限于售卖、添加网页广告等）。
 - 转载、修改自 Linux 201 的内容也需要使用 CC BY-NC-SA 4.0 协议授权。
 
-为 Linux 201 贡献内容意味着你同意将你写作的内容以 CC BY-NC-SA 4.0 协议授权给 Linux 201 项目。你仍然有你写作内容的所有权。
+为 Linux 201 贡献内容意味着你同意将你写作的内容以 CC BY-NC-SA 4.0 协议不可撤回授权给 Linux 201 项目。你仍然有你写作内容的所有权。
 
 #### 为图片添加引用来源 {#image-ref}
 

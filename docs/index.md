@@ -28,4 +28,4 @@ icon: material/home
 
 我们非常欢迎读者通过 [GitHub 仓库](https://github.com/ustclug/Linux201-docs) 提交 issue，或邮件致信![我们](https://lug.ustc.edu.cn/static/email.png){: .img-inline }。读者的建议对我们的改进非常重要。
 
-本教程以 [CC BY-NC-SA 4.0 协议](https://creativecommons.org/licenses/by-nc-sa/4.0/)开放。请注意，与 Linux 101 相比，我们添加了**「禁止商用」**的条款。
+除另有说明外，本教程采用 [CC BY-NC-SA 4.0 协议](https://creativecommons.org/licenses/by-nc-sa/4.0/)授权。引用的第三方图片、代码及其他材料遵循其各自的许可协议，相关权利归原权利人所有。请注意，与 Linux 101 相比，我们添加了**「禁止商用」**的条款。

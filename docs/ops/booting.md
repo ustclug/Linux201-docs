@@ -551,7 +551,7 @@ Debian 官方构建的 cdimage 情况相似，只不过从 1 MiB 的位置开始
 GRUB 在 BIOS 启动模式下的分区布局示例[^grub-bios-partition-layout]
 {: .caption }
 
-[^grub-bios-partition-layout]: <https://en.wikipedia.org/wiki/File:GNU_GRUB_components.svg>
+[^grub-bios-partition-layout]: <https://en.wikipedia.org/wiki/File:GNU_GRUB_components.svg>，CC-BY-SA 3.0，By ScotXW。
 
 在 UEFI 启动模式下，GRUB 通常位于 EFI 系统分区的 `\EFI\debian\grubx64.efi` 位置。其他发行版也可能为中间一层目录使用其他名称，例如 `\EFI\ubuntu\grubx64.efi`。
 
@@ -559,8 +559,10 @@ GRUB 在 BIOS 启动模式下的分区布局示例[^grub-bios-partition-layout]
 
 ![GRUB 在 UEFI 启动模式下的分区布局示例](../images/grub-uefi-partition-layout.jpg)
 
-GRUB 在 UEFI 启动模式下的分区布局示例
+GRUB 在 UEFI 启动模式下的分区布局示例[^grub-uefi-partition-layout]
 {: .caption }
+
+[^grub-uefi-partition-layout]: 描改自 <https://en.wikipedia.org/wiki/File:GNU_GRUB_components.svg>。
 
 !!! tip "使用 GRUB Console 启动" {#use-grub-console}
 

@@ -43,7 +43,7 @@ CUDA（Compute Unified Device Architecture）是由 NVIDIA 公司推出的开发
 
 ### 安装 NVIDIA 驱动 {#nvidia-driver}
 
-![CUDA components](../images/cuda.png)
+这里所说的驱动包含了 NVIDIA 内核（`nvidia.ko`）与用户态驱动（CUDA 的 `libcudart.so`、`libcuda.so`，以及用于图形显示的 `libGLX_nvidia.so`、`libEGL_nvidia.so` 等）。
 
 !!! note "NVIDIA 内核驱动" {#nvidia-kernel-driver}
 
