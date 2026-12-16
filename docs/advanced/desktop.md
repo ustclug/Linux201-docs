@@ -1005,7 +1005,7 @@ fractional-scale-v1 协议的出现帮助解决了 Wayland 客户端分数缩放
 
     Mutter 内部与之相关定义了两个坐标系：Protocol（X 坐标系）和 Stage 坐标系（全局逻辑坐标系）。它们的映射关系为 Protocol 坐标 = Stage 坐标 * xwayland_scale。xwayland_scale 为所有显示器中最大缩放比向上取整。对 Gtk 等应用，这样可以保证窗口和元素的大小是正确的，但是对 X 下的游戏来说，Protocol 坐标系就可能太大了（因为 xwayland_scale >= 实际的分数缩放比）。
 
-    不过在最新的 Xwayland 中（写作时尚未发布）包含了一个与缩放和分辨率相关的[补丁](https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/2095)：Xwayland 能够额外获取有关物理分辨率的信息，并在 X 程序使用 RandR 请求屏幕分辨率的时候，将物理分辨率作为 "preferred mode" 提供给应用。在这种情况下，全屏游戏如果使用 RandR 提供的这项信息，就能自动选择合适的分辨率，避免不必要的渲染。而如果游戏不听这个值，就还是只能手动在游戏内变更分辨率（如果游戏提供了选项），或者使用 gamescope 嵌套来让游戏读取到正确的分辨率：
+    不过从 Xwayland 26.1 开始包含了一个与缩放和分辨率相关的[补丁](https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/2095)：Xwayland 能够额外获取有关物理分辨率的信息，并在 X 程序使用 RandR 请求屏幕分辨率的时候，将物理分辨率作为 "preferred mode" 提供给应用。在这种情况下，全屏游戏如果使用 RandR 提供的这项信息，就能自动选择合适的分辨率，避免不必要的渲染。而如果游戏不听这个值，就还是只能手动在游戏内变更分辨率（如果游戏提供了选项），或者使用 gamescope 嵌套来让游戏读取到正确的分辨率：
 
     ```sh
     # 让 game 以 1920x1080 分辨率全屏（-f）运行
