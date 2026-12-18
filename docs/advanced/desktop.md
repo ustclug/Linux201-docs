@@ -34,7 +34,7 @@ icon: octicons/device-desktop-16
 
 !!! comment "@taoky: 关于 XLibre" {#xlibre}
 
-    如果关注 Linux 桌面相关新闻的话，你可能会听说过 [XLibre](https://github.com/X11Libre/xserver)——一个 Xorg 的 fork。随着开发重心从 Xorg 到 Wayland 的转移，Xorg 除去 Xwayland 以外的部分版本发布的频次大幅下降（事实上，尽管仓库仍然一直在更新，Xorg 已经多年没有发布新的大版本了，可以认为除了安全漏洞修复以外，Xorg 很可能不会再有新的大型变更了）。XLibre 的[主开发者 metux](https://github.com/metux) 在给 Xorg 提交代码时，由于代码质量与兼容性问题与 Xorg 的维护者产生了矛盾，之后在 freedesktop 的 GitLab 上 fork 了 Xorg，修改 README 发表了[辱骂 Xorg 开发者的言论](https://github.com/X11Libre/xserver/commit/5387f9d7f1a1c2bb401e077a8b080e564ad79b5d)而被 freedesktop 封禁。
+    如果关注 Linux 桌面相关新闻的话，你可能会听说过 [XLibre](https://github.com/X11Libre/xserver)——一个 Xorg 的 fork。随着开发重心从 Xorg 到 Wayland 的转移，Xorg 除去 Xwayland 以外的部分版本发布的频次大幅下降（事实上，尽管仓库仍然一直在更新，Xorg 从 21.1 开始，时隔五年多，在 2026 年 12 月才发布了 26.1。在此之前，很多人推测除了安全漏洞修复以外，Xorg 很可能不会再有新的大型变更了）。2025 年，XLibre 的[主开发者 metux](https://github.com/metux) 在给 Xorg 提交代码时，由于代码质量与兼容性问题与 Xorg 的维护者产生了矛盾，之后在 freedesktop 的 GitLab 上 fork 了 Xorg，修改 README 发表了[辱骂 Xorg 开发者的言论](https://github.com/X11Libre/xserver/commit/5387f9d7f1a1c2bb401e077a8b080e564ad79b5d)而被 freedesktop 封禁。
 
     相比于最新的 Xorg 的稳定版本，XLibre 主要的变化有添加了用于隔离的 Xnamespace 扩展（但是目前没有相关的软件生态）、默认启用防撕裂（TearFree）等，并且版本发布也比 Xorg 快得多。不过围绕 XLibre 的争议也非常多，除了政治与观点相关的争议以外，其代码质量也受到怀疑，一个名场面是 [2^16](https://github.com/X11Libre/xserver/pull/56#issuecomment-2962432327)：
 
