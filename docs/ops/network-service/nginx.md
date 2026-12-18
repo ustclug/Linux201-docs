@@ -843,6 +843,12 @@ location / {
 }
 ```
 
+!!! note "`proxy_pass` 与域名解析" {#proxy-pass-resolver}
+
+    如果 `proxy_pass` 后是一个固定在配置中的域名，Nginx 在启动或者 reload 时会使用 [C 库的 `getaddrinfo()`](./dns.md#libc-dns) 获取 AAAA（如果系统启用了 IPv6）和 A 记录。而如果是变量的话，Nginx 就会使用配置的 [`resolver`](https://nginx.org/en/docs/http/ngx_http_core_module.html#resolver) 从指定的 DNS 服务器获取信息。
+    
+    得到的记录会 round-robin 选择，因此如果发现有时候 `proxy_pass` 延迟高，可以尝试排查是否与 DNS 有关。
+
 这里比较重要的配置是 [buffering](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering) 的启用与否。在启用 buffering 的时候，Nginx 会尽快读取后端响应，将一部分数据缓存在内存或者临时文件中，然后再发送，以此提高吞吐量，减少慢客户端对后端连接的占用（否则如果某个客户端很慢的话，从 nginx 到后端的连接就会一直占用着）。但是对于延迟敏感的应用，或者在磁盘空间有限的情况下，可能需要关闭 buffering。
 
 在以上的配置中，因为 `proxy_pass` 的地址中不包含任何路径（即域名/IP 之后没有 `/`），Nginx 会将用户请求的 URI（`$request_uri`）原样转发给后端服务器（如果额外添加了 [rewrite](#rewrite) 规则，则是修改后的 `$uri`）。但是有些时候，我们会希望后端服务器只处理某个路径下的请求，例如当用户请求 `/api/foo` 时，后端服务器看到的是 `/foo`。这时可以在 `proxy_pass` 的地址后面添加一个 `/`，例如：
