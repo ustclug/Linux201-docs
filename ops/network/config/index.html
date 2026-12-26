@@ -3726,7 +3726,7 @@
 <p>使用静态地址的配置和有线网络接口类似，这边不再举例。</p>
 <h3 id="netplan-ipv6">配置 IPv6<a class="headerlink" href="#netplan-ipv6" title="Permanent link">&para;</a></h3>
 <h4 id="netplan-ipv6-check">内核参数检查<a class="headerlink" href="#netplan-ipv6-check" title="Permanent link">&para;</a></h4>
-<p>默认情况下，操作系统都默认启用了 IPv6 支持，可以通过 <code>sysctl -a | grep disable_ipv6</code> 命令查看当前系统内核参数，如果出现例如 <code>net.ipv6.conf.all.disable_ipv6 = 0</code> 或者 <code>net.ipv6.conf.eth0.disable_ipv6 = 0</code>（这里 eth0 是网络接口名称）则已经启用。如果值为 1，则需要在目录 <code>/etc/sysctl.d/</code> 中的 <code>.conf</code> 文件修改或追加上述参数为 0，随后重启系统应用参数。</p>
+<p>默认情况下，操作系统都默认启用了 IPv6 支持，相关参数由 sysctl 配置 <code>net.ipv6.conf.all.disable_ipv6</code> 与 <code>net.ipv6.conf.&lt;interface&gt;.disable_ipv6</code> 控制。</p>
 <h4 id="netplan-ipv6-slaac">使用 SLAAC（无状态地址自动配置）自动配置地址<a class="headerlink" href="#netplan-ipv6-slaac" title="Permanent link">&para;</a></h4>
 <p>该方式常见于家庭网络、企业网络和部分校园网络中，由路由器提供网络前缀（通常为前 64 位），主机使用不同的方式（例如随机值或是网络设备的 MAC 地址）生成接口标识（后 64 位）组合成 IPv6 地址。</p>
 <p>大多数情况下，该模式默认为启用状态无需配置，当然也可以手动启用，下面给出在 eth0 接口使用静态 IPv4 地址和通过 SLAAC 模式获取 IPv6 地址的样例，该配置组合常见于家庭网络中。</p>
@@ -3967,7 +3967,7 @@ Do not link to a "generic" man page for these commands -->
     <span class="md-icon" title="最后更新">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年8月17日 19:02:38 UTC">2026年8月17日</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月26日 21:48:58 UTC">2026年12月26日</span>
   </span>
 
     
