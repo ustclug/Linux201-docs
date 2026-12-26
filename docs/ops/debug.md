@@ -45,6 +45,10 @@ icon: material/bug
 
 根据发行版配置的不同，默认情况下仅允许有限的 SysRq 操作，可以向 `/proc/sys/kernel/sysrq` 写入 1 来运行全部操作，或者自行计算允许的操作，详情见 [Linux 内核文档的「Linux Magic System Request Key Hacks」部分](https://docs.kernel.org/admin-guide/sysrq.html#how-do-i-enable-the-magic-sysrq-key)。需要在 sysctl 配置中设置 `kernel.sysrq=1` 以持久化相应设置。
 
+!!! note "sysctl 持久化路径" {#sysctl-path}
+
+    在使用 systemd 的系统上，`systemd-sysctl.service` 会在启动时加载 sysctl 配置。[从 Debian 13 开始，它不会再读取 `/etc/sysctl.conf`](https://www.debian.org/releases/trixie/release-notes/issues.html#etc-sysctl-conf-is-no-longer-honored)。因此，相关的持久化配置需要写入到 `/etc/sysctl.d/` 目录下。
+
 最常见的 SysRq 系列指令为 REISUB（即 busy 的比较级 busier 反过来），即按顺序按下 Alt+SysRq+R、E、I、S、U、B，分别对应的操作为：
 
 - (un)R(aw)：修改键盘模式到 ASCII（XLATE），一般用于从 X 桌面环境夺取键盘控制。

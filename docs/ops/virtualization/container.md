@@ -891,10 +891,9 @@ a490cc0dc175   host                   host      local
     `veth` 设备可以看作是一根虚拟的网线，一端连接到容器内部，另一端连接到 `docker0` 网桥。
     主机上的 `veth5669cd1` 设备后面的 `@if6` 表示该 veth 设备的对端序号为 6，在容器内部安装 `iproute2` 之后可以 `ip a` 看到 eth0 这个设备，且 eth0 的序号正是 6。
 
-    但是仅仅有设备是不够的，Docker 还需要配置主机的 iptables 规则，否则尽管容器与主机之间能够正常通信，容器无法通过主机访问外部网络。
-    换句话讲，我们需要主机为容器扮演「路由器」的角色进行 NAT。
+    但是仅仅有设备是不够的，Docker 还需要配置主机的 iptables 规则，否则尽管容器与主机之间能够正常通信，容器无法通过主机访问外部网络，外部也无法访问容器暴露出来的端口。换句话讲，我们需要主机为容器扮演「路由器」的角色进行 NAT。首先作为路由器的必须配置，Docker 会启用 sysctl 配置 `net.ipv4.ip_forward`，允许网络设备接收目标 IP 不是自己的网络包（来做转发），同时也[默认](https://docs.docker.com/engine/network/packet-filtering-firewalls/#docker-on-a-router)会把 `filter` 表的 `FORWARD` 默认规则改成 `DROP`，防止非预期转发别的包。
 
-    查看 iptables 的 `nat` 表：
+    之后，作为 NAT 的必须配置，查看 iptables 的 `nat` 表：
 
     ```console
     $ sudo iptables -t nat -S
@@ -909,8 +908,7 @@ a490cc0dc175   host                   host      local
     -A DOCKER -i docker0 -j RETURN
     ```
 
-    对于容器访问外部网络的数据包，会经过 `POSTROUTING` 链的 `MASQUERADE` 规则，将源地址替换为主机的地址。
-    同时，Docker 也会控制 iptables 处理端口映射等规则，例如如果启动这样一个容器：
+    对于容器访问外部网络的数据包，会经过 `POSTROUTING` 链的 `MASQUERADE` 规则，将源地址替换为主机的地址。同时，Docker 也会控制 iptables 处理端口映射等规则，例如如果启动这样一个容器：
 
     ```console
     sudo docker run -it --rm -p 8080:80 nginx
@@ -937,8 +935,7 @@ a490cc0dc175   host                   host      local
 
     有关 iptables 的更多细节，可参考[防火墙](../network/firewall.md)部分。
 
-    特别地，到本地回环 8080 端口的连接，会由用户态的 `docker-proxy` 程序负责「转发」到容器对应的端口上。
-    对该用户态程序的讨论，可以阅读 <https://github.com/moby/moby/issues/11185>。
+    特别地，到本地回环 8080 端口的连接，会由用户态的 `docker-proxy` 程序负责「转发」到容器对应的端口上。对该用户态程序的讨论，可以阅读 <https://github.com/moby/moby/issues/11185>。
 
 可以通过 `docker network create` 创建自己的网络。对于新的 bridge 类型的网络，在主机上也会创建新的以 `br-` 开头的网桥设备。如果使用 docker compose 管理容器服务，那么其也会为对应的服务自动创建 bridge 类型的网络。有关用户创建的 bridge 网络相比于默认网络的优势（例如同网络容器间自动的 DNS 解析支持），可参考官方文档：[Bridge network driver](https://docs.docker.com/network/drivers/bridge/#differences-between-user-defined-bridges-and-the-default-bridge)。
 
@@ -956,7 +953,7 @@ a490cc0dc175   host                   host      local
       "base": "172.17.2.0/23",
       "size": 28
     }
-  ],
+  ]
 }
 ```
 
@@ -1027,6 +1024,10 @@ a490cc0dc175   host                   host      local
 
 #### 防火墙配置 {#docker-firewall}
 
+!!! note "Docker 的防火墙后端" {#firewall-backend}
+
+    默认情况下，Docker 的防火墙后端为 `iptables`，其也包含实验性的 [`nftables`](https://docs.docker.com/engine/network/firewall-nftables/) 后端。以下内容以 iptables 后端为准。
+
 在 Linux 上，防火墙功能一般的实现方式是在 iptables 的 filter 表中添加规则。
 而由于 Docker 自身支持为容器配置不同的网络，因此也需要操作 filter 表来保证容器之间的网络隔离。
 Docker 会在 filter 表的 `FORWARD` 链中添加这样的规则：
@@ -1071,12 +1072,52 @@ Docker 会在 filter 表的 `FORWARD` 链中添加这样的规则：
 -A FORWARD -j ufw-track-forward
 ```
 
-于是这就导致了配置的「防火墙」对 Docker 形同虚设的问题。可以考虑以下几种解决方案：
+除此之外，默认情况下防火墙一般都在 `INPUT` 链上进行限制（例如 `ufw allow/deny`），而 Docker 在这里的配置事实上控制的是**转发** `FORWARD`（`nat` 表的 `PREROUTING` 会修改目标地址和端口到容器的对应映射，虽然说还是转发到本机的其他网卡上，但是后续的流量就会由 `FORWARD` 链控制了），因此即使没有上面的顺序问题，配置的「防火墙」仍然会对 Docker 形同虚设。
+
+可以考虑以下几种解决方案：
 
 - 自行维护 `DOCKER-USER` 链。可参考官方文档中 [Restrict external connections to containers](https://docs.docker.com/engine/network/packet-filtering-firewalls/#restrict-external-connections-to-containers) 的部分。
 - 使用 Docker 的 `--network host` 选项，不做网络隔离，直接使用主机的网络。
 - 设置端口映射只向 `127.0.0.1` 开放，然后使用其他的程序（例如 Nginx）来对外提供服务（如果希望设置为默认选项，可以参考文档中 [Setting the default bind address for containers](https://docs.docker.com/network/packet-filtering-firewalls/#setting-the-default-bind-address-for-containers) 一节）。
 - 不让 Docker 操作 iptables。这会导致一些与容器网络有关的问题，例如容器网络之间的隔离失效、容器内部无法正常访问外部网络等等。对于高级用户，这些问题可以通过自行维护 iptables 规则解决。
+
+!!! warning "Docker 28.0 前只向 `127.0.0.1` 开放的端口可以被同一二层网络其他设备访问" {#docker-localhost-bug}
+
+    参考 <https://github.com/moby/moby/issues/45610>，这可能导致容器被内网其他设备非预期访问到。
+
+!!! example "ufw 与 `DOCKER-USER` 的集成" {#ufw-docker-user}
+
+    ufw 支持在配置 iptables 前（`before.rules`）后（`after.rules`）添加用户自定义的规则，同时 `ufw route` 可以控制 `FORWARD` 链上的规则。为了让 ufw 的规则在 `DOCKER-USER` 中生效，我们需要先知道关心的流量是什么样子的。一般来说，需要限制的是从公网接口（以下假设是 `eth0`）到 `docker0`（默认网络，如果创建了自定义网络，设备名是不同的，一般以 `br-` 开头）的。因此在 `DOCKER-USER` 中跳转到 `ufw-user-forward` chain 上面，并且 `DROP` 兜底即可，一个例子（在已有内容 `COMMIT` 后）：
+
+    ```iptables title="/etc/ufw/after.rules"
+    *filter
+    :ufw-user-forward - [0:0]
+    :DOCKER-USER - [0:0]
+
+    -A DOCKER-USER -i eth0 -o docker0 -m conntrack --ctstate RELATED,ESTABLISHED -j RETURN
+    -A DOCKER-USER -i eth0 -o docker0 -j ufw-user-forward
+    -A DOCKER-USER -i eth0 -o docker0 -j DROP
+
+    # 处理 eth0 到所有 br- 开头的 interface 的转发
+    -A DOCKER-USER -i eth0 -o br-+ -m conntrack --ctstate RELATED,ESTABLISHED -j RETURN
+    -A DOCKER-USER -i eth0 -o br-+ -j ufw-user-forward
+    -A DOCKER-USER -i eth0 -o br-+ -j DROP
+
+    -A DOCKER-USER -j RETURN
+
+    COMMIT
+    ```
+
+    修改后需要 `ufw reload`。如果启用了 [IPv6](#ipv6)，还需要修改 `after6.rules`，对应 `ufw6-user-forward`。
+
+    之后配置规则时就不能直接简单 `ufw allow/deny` 了，相关的命令类似这样：
+
+    ```sh
+    # 允许访问容器的 80 端口。由于到 FORWARD 的时候目标地址已经改写，因此需要写容器本身的 IP 与端口。
+    ufw route allow in on eth0 out on docker0 to <容器 IP> port 80 proto tcp
+    ```
+
+    [ufw-docker](https://github.com/chaifeng/ufw-docker) 项目的操作与上述类似，不过使用更加简单，可以作为参考。
 
 #### IPv6
 
@@ -1086,16 +1127,16 @@ Docker 会在 filter 表的 `FORWARD` 链中添加这样的规则：
 - 要么每个容器一个公网 IPv6 地址（否则容器无法连接外部的 IPv6 网络）。要这么做的前提是得知道自己能控制的 IPv6 段，并且容器打开的所有端口都会暴露在公网上（除非配置了防火墙）。
 - 使用[第三方的方案](https://github.com/robbertkl/docker-ipv6nat)帮忙做 IPv6 NAT，同时给容器分配 IPv6 的 ULA（Unique Local Address）地址段（目前可以分配 fd00::/8 内的地址段）。
 
-不过好消息是，目前 Docker 添加了对 IPv6 NAT 的实验性支持，尽管默认的 bridge 网络的 IPv6 支持（基于 ip6tables）[在 27.0 版本后才默认打开](https://docs.docker.com/engine/release-notes/27/#ipv6)。如果正在使用 27.0 之前的版本，参考[对应的文档](https://docs.docker.com/config/daemon/ipv6/)[^ipv6-docaddr]，一个配置 daemon.json 的例子如下：
+不过好消息是，目前 Docker 添加了对 IPv6 NAT 的实验性支持，尽管默认的 bridge 网络的 IPv6 支持（基于 ip6tables）[在 27.0 版本后才默认打开](https://docs.docker.com/engine/release-notes/27/#ipv6)，并且目前 Docker 仍然不会默认指定 bridge 的 IPv6 地址段。一个配置 daemon.json 的例子如下，可以参考[对应的文档](https://docs.docker.com/config/daemon/ipv6/)[^ipv6-docaddr]：
 
 ```json title="/etc/docker/daemon.json"
 {
     "ipv6": true,
-    "fixed-cidr-v6": "fd00::/80",
-    "experimental": true,
-    "ip6tables": true
+    "fixed-cidr-v6": "fd00::/80"
 }
 ```
+
+如果正在使用 27.0 之前的版本，需要额外启用 `experimental` 和 `ip6tables`。
 
 这样新建的容器就能得到一个在 fd00::/80 内的 IPv6 地址，并且顺利访问外部的 IPv6 网络了：
 
@@ -1122,7 +1163,7 @@ PING mirrors.ustc.edu.cn(2001:da8:d800:95::110 (2001:da8:d800:95::110)) 56 data 
 
 !!! warning "IPv6 与 IPv4 的优先级" {#ipv6-preference-over-ipv4}
 
-    由于 RFC 3848 对 IPv6 公网地址（Global Unique Address）和 ULA 规定了不同的优先级，为容器分配 ULA 时，容器内的应用程序仍然可能优先使用 IPv4。
+    由于 RFC 6724 对 IPv6 公网地址（Global Unicast Address）和 ULA 规定了不同的优先级，为容器分配 ULA 时，容器内的应用程序仍然可能优先使用 IPv4。
     此问题在 [DNS](../network-service/dns.md#addr-sort-and-gai-conf) 一页有更详细的介绍。
 
 !!! note "ip6tables" {#ip6tables-configuration}

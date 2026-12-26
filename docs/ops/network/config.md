@@ -151,7 +151,7 @@ network:
 
 #### 内核参数检查 {#netplan-ipv6-check}
 
-默认情况下，操作系统都默认启用了 IPv6 支持，可以通过 `sysctl -a | grep disable_ipv6` 命令查看当前系统内核参数，如果出现例如 `net.ipv6.conf.all.disable_ipv6 = 0` 或者 `net.ipv6.conf.eth0.disable_ipv6 = 0`（这里 eth0 是网络接口名称）则已经启用。如果值为 1，则需要在目录 `/etc/sysctl.d/` 中的 `.conf` 文件修改或追加上述参数为 0，随后重启系统应用参数。
+默认情况下，操作系统都默认启用了 IPv6 支持，相关参数由 sysctl 配置 `net.ipv6.conf.all.disable_ipv6` 与 `net.ipv6.conf.<interface>.disable_ipv6` 控制。
 
 #### 使用 SLAAC（无状态地址自动配置）自动配置地址 {#netplan-ipv6-slaac}
 
