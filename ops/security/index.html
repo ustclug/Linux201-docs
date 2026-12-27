@@ -5240,7 +5240,8 @@ TA 先前因为自己写的程序经常被报毒，因此关闭了杀毒软件�
 <div class="admonition question" id="thinking-question-code-analysis">
 <p class="admonition-title">思考题：代码问题分析&#8288;<a class="headerlink" href="#thinking-question-code-analysis" title="Permanent link">&para;</a></p>
 <p>以下的 Python <a href="https://fastapi.tiangolo.com/">FastAPI</a> 代码修改自互联网上某篇博客的教程。</p>
-<p>提示：<strong>在使用其他人的代码（包括了大语言模型生成的代码）前，请总是检查一下是否存在可能的安全问题！</strong>对于大语言模型，遗憾的是，如果不强调安全要求，那么甚至目前最强大的模型（例如 OpenAI O1）也会生成这样不安全的代码<sup id="fnref:prompt"><a class="footnote-ref" href="#fn:prompt">1</a></sup>。</p>
+<p>提示：<strong>在使用其他人的代码（包括了大语言模型生成的代码）前，请总是检查一下是否存在可能的安全问题！</strong></p>
+<p>对于大语言模型，2024 年 12 月测试使用当时最强大的模型（OpenAI o1）也会生成这样不安全的代码<sup id="fnref:prompt"><a class="footnote-ref" href="#fn:prompt">1</a></sup>。随着大语言模型能力提升，现在再做同样的实验，结果很可能是不同的。</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi.responses</span><span class="w"> </span><span class="kn">import</span> <span class="n">FileResponse</span>
 <a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
@@ -5260,7 +5261,13 @@ TA 先前因为自己写的程序经常被报毒，因此关闭了杀毒软件�
 </code></pre></div>
 <ol>
 <li>请分析该程序存在的安全问题，并复现（提示：你可能会对 <a href="https://en.wikipedia.org/wiki/Percent-encoding">URL encoding</a> 感兴趣）。</li>
-<li>对于规模较大的程序，人类肉眼检查类似的问题的开销是很大的。请尝试<strong>在本地</strong>使用自动化的代码扫描工具（例如 <a href="https://docs.github.com/en/code-security/codeql-cli/getting-started-with-the-codeql-cli">CodeQL</a>）扫描出这个问题。</li>
+<li>对于规模较大的程序，人类肉眼检查类似的问题的开销是很大的。请尝试<strong>在本地</strong>使用静态分析类的代码扫描工具（例如 <a href="https://docs.github.com/en/code-security/codeql-cli/getting-started-with-the-codeql-cli">CodeQL</a>）扫描出这个问题。</li>
+<li>相比 2024 年，目前大语言模型的能力已经有了很大的提升。如果你平时使用大语言模型辅助编程（Chat 对话或者使用 Agent），可以尝试一下：<ul>
+<li>使用脚注中的 prompt，大语言模型生成的代码会有类似的问题吗？</li>
+<li>在一个新的对话（session）中，让大语言模型对上述代码 code review，可以抓到问题吗？</li>
+<li>如何设计合适的方法，让静态代码扫描工具与大语言模型协助检查现有代码，与新编写的代码中的安全问题？</li>
+</ul>
+</li>
 <li>如果你不得不需要部署一个有可能存在这一类安全问题的应用，并且无法修改代码（该程序可能是闭源的应用）。可以采取哪些措施防止相关问题被利用，以及被利用之后影响到其他的应用？</li>
 </ol>
 </div>
@@ -5743,7 +5750,7 @@ Do not link to a "generic" man page for these commands -->
     <span class="md-icon" title="最后更新">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月14日 05:56:23 UTC">2026年12月14日</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月27日 18:08:17 UTC">2026年12月27日</span>
   </span>
 
     
@@ -5762,6 +5769,11 @@ Do not link to a "generic" man page for these commands -->
     
     <nav>
       
+        <a href="https://github.com/taoky" class="md-author" title="@taoky">
+          
+          <img src="https://avatars.githubusercontent.com/u/2109893?v=4&amp;size=72" alt="taoky">
+        </a>
+      
         <a href="https://github.com/agoudbg" class="md-author" title="@agoudbg">
           
           <img src="https://avatars.githubusercontent.com/u/55237525?v=4&amp;size=72" alt="agoudbg">
@@ -5770,11 +5782,6 @@ Do not link to a "generic" man page for these commands -->
         <a href="https://github.com/web-flow" class="md-author" title="@web-flow">
           
           <img src="https://avatars.githubusercontent.com/u/19864447?v=4&amp;size=72" alt="web-flow">
-        </a>
-      
-        <a href="https://github.com/taoky" class="md-author" title="@taoky">
-          
-          <img src="https://avatars.githubusercontent.com/u/2109893?v=4&amp;size=72" alt="taoky">
         </a>
       
         <a href="https://github.com/iBug" class="md-author" title="@iBug">
