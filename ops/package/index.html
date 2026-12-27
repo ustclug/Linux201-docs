@@ -4220,35 +4220,44 @@
 <a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>lrwxrwxrwx<span class="w"> </span><span class="m">1</span><span class="w"> </span>root<span class="w"> </span>root<span class="w"> </span><span class="m">18</span><span class="w"> </span>Feb<span class="w">  </span><span class="m">9</span><span class="w"> </span><span class="m">15</span>:54<span class="w"> </span>/etc/alternatives/editor<span class="w"> </span>-&gt;<span class="w"> </span>/usr/bin/vim.basic
 </code></pre></div>
 <h3 id="unattended-upgrade">自动更新<a class="headerlink" href="#unattended-upgrade" title="Permanent link">&para;</a></h3>
-<p>一般而言，使用 apt 的系统默认安装了 <code>unattended-upgrades</code> 包，如果系统上没有，安装该包即可。一些 Debian 系统镜像在预配置阶段会关闭自动更新，这可以通过以下命令确认（需要安装 <code>debconf-utils</code> 包）：</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>debconf-get-selections<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>unattended-upgrades/enable_auto_updates
+<p>一般而言，Debian 默认安装了 <code>unattended-upgrades</code> 包，如果系统上没有，安装该包即可。一些 Debian 系统镜像在预配置阶段会关闭自动更新，这可以通过以下命令确认：</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>apt-config<span class="w"> </span>dump<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="s1">'^APT::Periodic'</span>
 </code></pre></div>
-<p>如果输出的内容类似下面：</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="go">unattended-upgrades	unattended-upgrades/enable_auto_updates	boolean	false</span>
+<p>与之相关的有三个值：</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># 定时任务开关</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>APT::Periodic<span class="w"> </span><span class="s2">""</span><span class="p">;</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="c1"># 是否定时更新软件包索引</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>APT::Periodic::Update-Package-Lists<span class="w"> </span><span class="s2">"1"</span><span class="p">;</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="c1"># 是否定时自动升级</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>APT::Periodic::Unattended-Upgrade<span class="w"> </span><span class="s2">"1"</span><span class="p">;</span>
 </code></pre></div>
-<p>则代表自动更新被关闭，反之则启用。可以执行 <code>dpkg-reconfigure unattended-upgrades</code> 修改配置。当自动更新启用时，<code>/etc/apt/apt.conf.d/20auto-upgrades</code> 文件应当存在。<code>unattended-upgrades</code> 需要由定时任务触发，因此需要确认与 APT 更新相关的 timer（<code>apt-daily.timer</code> 和 <code>apt-daily-upgrade.timer</code>）处于启用状态。</p>
+<p>可以执行 <code>dpkg-reconfigure unattended-upgrades</code> 修改配置。当自动更新启用时，<code>/etc/apt/apt.conf.d/20auto-upgrades</code> 文件内会配置 <code>APT::Periodic::Update-Package-Lists</code> 和 <code>APT::Periodic::Unattended-Upgrade</code>。<code>unattended-upgrades</code> 需要由定时任务触发，因此需要确认与 APT 更新相关的 timer（<code>apt-daily.timer</code> 和 <code>apt-daily-upgrade.timer</code>）处于启用状态。</p>
 <p>可以使用以下命令：</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>sudo<span class="w"> </span>unattended-upgrades<span class="w"> </span>--dry-run<span class="w"> </span>--debug
 </code></pre></div>
-<p>查看并确认系统自动更新时的行为。默认情况下，自动更新只会操作 Debian 官方上游的包，用户自己设置的源不会被自动更新，这一点可以在 <code>/etc/apt/apt.conf.d/50unattended-upgrades</code> 文件中验证：</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>// Automatically upgrade packages from these (origin:archive) pairs
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>//
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>// Note that in Ubuntu security updates may pull in new dependencies
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>// from non-security sources (e.g. chromium). By allowing the release
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>// pocket these get automatically pulled in.
-<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>Unattended-Upgrade::Allowed-Origins {
-<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>	"${distro_id}:${distro_codename}";
-<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>	"${distro_id}:${distro_codename}-security";
-<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>	// Extended Security Maintenance; doesn't necessarily exist for
-<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>	// every release and this system may not have it installed, but if
-<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>	// available, the policy for updates is such that unattended-upgrades
-<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>	// should also install from here by default.
-<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>	"${distro_id}ESMApps:${distro_codename}-apps-security";
-<a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>	"${distro_id}ESM:${distro_codename}-infra-security";
-<a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>//	"${distro_id}:${distro_codename}-updates";
-<a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>//	"${distro_id}:${distro_codename}-proposed";
-<a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a>//	"${distro_id}:${distro_codename}-backports";
-<a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a>};
+<p>查看并确认系统自动更新时的行为。默认情况下，自动更新只会操作 Debian 官方的包，用户自己设置的第三方软件源不会被自动更新，这一点可以在 <code>/etc/apt/apt.conf.d/50unattended-upgrades</code> 文件中验证：</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>Unattended-Upgrade::Origins-Pattern {
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>        // Codename based matching:
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>        // This will follow the migration of a release through different
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>        // archives (e.g. from testing to stable and later oldstable).
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>        // Software will be the latest available for the named release,
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>        // but the Debian release itself will not be automatically upgraded.
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>//      "origin=Debian,codename=${distro_codename}-updates";
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>//      "origin=Debian,codename=${distro_codename}-proposed-updates";
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>        "origin=Debian,codename=${distro_codename},label=Debian";
+<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>        "origin=Debian,codename=${distro_codename},label=Debian-Security";
+<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>        "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>//      "o=Debian Backports,n=${distro_codename}-backports,l=Debian Backports";
+<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>
+<a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>        // Archive or Suite based matching:
+<a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>        // Note that this will silently match a different release after
+<a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>        // migration to the specified archive (e.g. testing becomes the
+<a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a>        // new stable).
+<a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a>//      "o=Debian,a=stable";
+<a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a>//      "o=Debian,a=stable-updates";
+<a id="__codelineno-12-20" name="__codelineno-12-20" href="#__codelineno-12-20"></a>//      "o=Debian,a=proposed-updates";
+<a id="__codelineno-12-21" name="__codelineno-12-21" href="#__codelineno-12-21"></a>//      "o=Debian Backports,a=stable-backports,l=Debian Backports";
+<a id="__codelineno-12-22" name="__codelineno-12-22" href="#__codelineno-12-22"></a>};
 </code></pre></div>
 <p>此外，systemd 服务 <code>unattended-upgrades.service</code> 会确保系统在关机或重启前正确进行软件包升级的收尾工作。因此也需要确认该服务已启动并会开机自启。</p>
 <h3 id="apt-frontend">APT 前端<a class="headerlink" href="#apt-frontend" title="Permanent link">&para;</a></h3>
@@ -5110,7 +5119,7 @@ Do not link to a "generic" man page for these commands -->
     <span class="md-icon" title="最后更新">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年10月9日 20:53:50 UTC">2026年10月9日</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月27日 15:28:07 UTC">2026年12月27日</span>
   </span>
 
     
