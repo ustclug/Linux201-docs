@@ -285,19 +285,24 @@ lrwxrwxrwx 1 root root 18 Feb  9 15:54 /etc/alternatives/editor -> /usr/bin/vim.
 
 ### 自动更新 {#unattended-upgrade}
 
-一般而言，使用 apt 的系统默认安装了 `unattended-upgrades` 包，如果系统上没有，安装该包即可。一些 Debian 系统镜像在预配置阶段会关闭自动更新，这可以通过以下命令确认（需要安装 `debconf-utils` 包）：
+一般而言，Debian 默认安装了 `unattended-upgrades` 包，如果系统上没有，安装该包即可。一些 Debian 系统镜像在预配置阶段会关闭自动更新，这可以通过以下命令确认：
 
 ```sh
-debconf-get-selections | grep unattended-upgrades/enable_auto_updates
+apt-config dump | grep '^APT::Periodic'
 ```
 
-如果输出的内容类似下面：
+与之相关的有三个值：
 
-```console
-unattended-upgrades	unattended-upgrades/enable_auto_updates	boolean	false
+```sh
+# 定时任务开关
+APT::Periodic "";
+# 是否定时更新软件包索引
+APT::Periodic::Update-Package-Lists "1";
+# 是否定时自动升级
+APT::Periodic::Unattended-Upgrade "1";
 ```
 
-则代表自动更新被关闭，反之则启用。可以执行 `dpkg-reconfigure unattended-upgrades` 修改配置。当自动更新启用时，`/etc/apt/apt.conf.d/20auto-upgrades` 文件应当存在。`unattended-upgrades` 需要由定时任务触发，因此需要确认与 APT 更新相关的 timer（`apt-daily.timer` 和 `apt-daily-upgrade.timer`）处于启用状态。
+可以执行 `dpkg-reconfigure unattended-upgrades` 修改配置。当自动更新启用时，`/etc/apt/apt.conf.d/20auto-upgrades` 文件内会配置 `APT::Periodic::Update-Package-Lists` 和 `APT::Periodic::Unattended-Upgrade`。`unattended-upgrades` 需要由定时任务触发，因此需要确认与 APT 更新相关的 timer（`apt-daily.timer` 和 `apt-daily-upgrade.timer`）处于启用状态。
 
 可以使用以下命令：
 
@@ -305,26 +310,30 @@ unattended-upgrades	unattended-upgrades/enable_auto_updates	boolean	false
 sudo unattended-upgrades --dry-run --debug
 ```
 
-查看并确认系统自动更新时的行为。默认情况下，自动更新只会操作 Debian 官方上游的包，用户自己设置的源不会被自动更新，这一点可以在 `/etc/apt/apt.conf.d/50unattended-upgrades` 文件中验证：
+查看并确认系统自动更新时的行为。默认情况下，自动更新只会操作 Debian 官方的包，用户自己设置的第三方软件源不会被自动更新，这一点可以在 `/etc/apt/apt.conf.d/50unattended-upgrades` 文件中验证：
 
 ```apt.conf
-// Automatically upgrade packages from these (origin:archive) pairs
-//
-// Note that in Ubuntu security updates may pull in new dependencies
-// from non-security sources (e.g. chromium). By allowing the release
-// pocket these get automatically pulled in.
-Unattended-Upgrade::Allowed-Origins {
-	"${distro_id}:${distro_codename}";
-	"${distro_id}:${distro_codename}-security";
-	// Extended Security Maintenance; doesn't necessarily exist for
-	// every release and this system may not have it installed, but if
-	// available, the policy for updates is such that unattended-upgrades
-	// should also install from here by default.
-	"${distro_id}ESMApps:${distro_codename}-apps-security";
-	"${distro_id}ESM:${distro_codename}-infra-security";
-//	"${distro_id}:${distro_codename}-updates";
-//	"${distro_id}:${distro_codename}-proposed";
-//	"${distro_id}:${distro_codename}-backports";
+Unattended-Upgrade::Origins-Pattern {
+        // Codename based matching:
+        // This will follow the migration of a release through different
+        // archives (e.g. from testing to stable and later oldstable).
+        // Software will be the latest available for the named release,
+        // but the Debian release itself will not be automatically upgraded.
+//      "origin=Debian,codename=${distro_codename}-updates";
+//      "origin=Debian,codename=${distro_codename}-proposed-updates";
+        "origin=Debian,codename=${distro_codename},label=Debian";
+        "origin=Debian,codename=${distro_codename},label=Debian-Security";
+        "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+//      "o=Debian Backports,n=${distro_codename}-backports,l=Debian Backports";
+
+        // Archive or Suite based matching:
+        // Note that this will silently match a different release after
+        // migration to the specified archive (e.g. testing becomes the
+        // new stable).
+//      "o=Debian,a=stable";
+//      "o=Debian,a=stable-updates";
+//      "o=Debian,a=proposed-updates";
+//      "o=Debian Backports,a=stable-backports,l=Debian Backports";
 };
 ```
 
