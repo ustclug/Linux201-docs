@@ -3849,7 +3849,7 @@
 <h2 id="backup-examples">备份配置示例<a class="headerlink" href="#backup-examples" title="Permanent link">&para;</a></h2>
 <p>以下是一些实际使用的备份配置示例（其中一些严格意义来说，不是完整的备份方案），以供读者参考。</p>
 <h3 id="restic-backblaze">使用 restic 备份到 Backblaze B2<a class="headerlink" href="#restic-backblaze" title="Permanent link">&para;</a></h3>
-<p>restic 是一款现代的备份工具，支持使用包括本地、SFTP、S3 等多种后端存储备份数据，同时支持加密、多主机备份、版本管理等功能。Backblaze B2 云对象存储则以实惠的价格（截至写作时，每月存储开销 6 美元/TB；下载量超过存储 3 倍后流量收费 0.01 美元/GB）与对自动化程序友好的 API 成为了个人用户的热门选择。</p>
+<p>restic 是一款现代的备份工具，支持使用包括本地、SFTP、S3 等多种后端存储备份数据，同时支持加密、多主机备份、版本管理等功能。Backblaze B2 云对象存储则以实惠的价格（截至 <a href="https://www.backblaze.com/blog/backblaze-pricing-and-product-updates/">2026 年 5 月</a>，每月存储开销 6.95 美元/TB；下载量超过存储 3 倍后流量收费 0.01 美元/GB）与对自动化程序友好的 API 成为了个人用户的热门选择。</p>
 <p>首先在 Backblaze 处创建桶和 Application Key，记录下 Bucket 名称和 Application Key 的 ID 和 Key。</p>
 <div class="admonition note" id="application-key-per-host">
 <p class="admonition-title">为每台主机设置单独的 Application Key&#8288;<a class="headerlink" href="#application-key-per-host" title="Permanent link">&para;</a></p>
@@ -3900,9 +3900,14 @@
 <a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>restic<span class="w"> </span>mount<span class="w"> </span>/path/to/mountpoint
 </code></pre></div>
 <p>备份积累到一定程度后，可以参考<a href="https://restic.readthedocs.io/en/latest/060_forget.html#removing-snapshots-according-to-a-policy">以下命令</a>清理旧的备份：</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="c1"># 每个主机保留最近 100 个备份</span>
-<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>restic<span class="w"> </span>forget<span class="w"> </span>--group-by<span class="o">=</span>host<span class="w"> </span>--keep-last<span class="w"> </span><span class="m">100</span>
+<div class="highlight"><span class="filename">每个主机保留最近 100 个备份</span><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>restic<span class="w"> </span>forget<span class="w"> </span>--group-by<span class="o">=</span>host<span class="w"> </span>--keep-last<span class="w"> </span><span class="m">100</span>
 </code></pre></div>
+<div class="admonition note" id="restic-forget-vs-prune">
+<p class="admonition-title">Forget 与 Prune&#8288;<a class="headerlink" href="#restic-forget-vs-prune" title="Permanent link">&para;</a></p>
+<p>restic 的「forget」是一项轻量级的操作，仅从索引中删除被 forgot 的快照信息，但并不实际删除任何文件。当以此方式清理的备份数量较多或备份间发生较大的变化，你可能正在为已经无法（或难以）恢复的备份文件支付额外的存储费用。</p>
+<p>restic 的「prune」操作会扫描索引与存储内容并将未被引用的文件真正地从存储桶中删除。Prune 是一项可能耗时较久的操作，且在有 prune 操作运行时，你无法向存储桶中新增备份，因此常见的做法是将 forget 与 prune 分离，以更低的频率偶尔运行 <code>restic prune</code>。</p>
+<p>对于低频备份操作，你也可以使用 <code>restic forget --prune</code> 在一条命令中完成 forget 和 prune 两个操作。</p>
+</div>
 <p>建议定时进行备份，以下是一个参考的 systemd timer 配置。其中 <code>/etc/restic/env</code> 存储环境变量信息（记得限制权限！），<code>/usr/local/bin/restic-backup.sh</code> 则是调用上述备份命令的脚本。</p>
 <div class="highlight"><span class="filename">restic-backup.service</span><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="k">[Unit]</span>
 <a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="na">Description</span><span class="o">=</span><span class="s">Backup to B2 by restic</span>
@@ -4026,7 +4031,7 @@ Do not link to a "generic" man page for these commands -->
     <span class="md-icon" title="最后更新">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年11月18日 21:26:43 UTC">2026年11月18日</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月28日 14:16:15 UTC">2026年12月28日</span>
   </span>
 
     
@@ -4044,6 +4049,11 @@ Do not link to a "generic" man page for these commands -->
 
     
     <nav>
+      
+        <a href="https://github.com/iBug" class="md-author" title="@iBug">
+          
+          <img src="https://avatars.githubusercontent.com/u/7273074?v=4&amp;size=72" alt="iBug">
+        </a>
       
         <a href="https://github.com/taoky" class="md-author" title="@taoky">
           
