@@ -407,7 +407,7 @@ restic mount /path/to/mountpoint
 restic forget --group-by=host --keep-last 100
 ```
 
-!!! note "Forget 与 Prune"
+!!! note "Forget 与 Prune" {#restic-forget-vs-prune}
 
     restic 的「forget」是一项轻量级的操作，仅从索引中删除被 forgot 的快照信息，但并不实际删除任何文件。当以此方式清理的备份数量较多或备份间发生较大的变化，你可能正在为已经无法（或难以）恢复的备份文件支付额外的存储费用。
 
