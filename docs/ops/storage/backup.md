@@ -333,7 +333,7 @@ Rsync 本身不是完整的备份工具，其没有版本管理功能，因此�
 
 ### 使用 restic 备份到 Backblaze B2 {#restic-backblaze}
 
-restic 是一款现代的备份工具，支持使用包括本地、SFTP、S3 等多种后端存储备份数据，同时支持加密、多主机备份、版本管理等功能。Backblaze B2 云对象存储则以实惠的价格（截至写作时，每月存储开销 6 美元/TB；下载量超过存储 3 倍后流量收费 0.01 美元/GB）与对自动化程序友好的 API 成为了个人用户的热门选择。
+restic 是一款现代的备份工具，支持使用包括本地、SFTP、S3 等多种后端存储备份数据，同时支持加密、多主机备份、版本管理等功能。Backblaze B2 云对象存储则以实惠的价格（截至 [2026 年 5 月](https://www.backblaze.com/blog/backblaze-pricing-and-product-updates/)，每月存储开销 6.95 美元/TB；下载量超过存储 3 倍后流量收费 0.01 美元/GB）与对自动化程序友好的 API 成为了个人用户的热门选择。
 
 首先在 Backblaze 处创建桶和 Application Key，记录下 Bucket 名称和 Application Key 的 ID 和 Key。
 
@@ -403,10 +403,17 @@ restic mount /path/to/mountpoint
 
 备份积累到一定程度后，可以参考[以下命令](https://restic.readthedocs.io/en/latest/060_forget.html#removing-snapshots-according-to-a-policy)清理旧的备份：
 
-```shell
-# 每个主机保留最近 100 个备份
+```shell title="每个主机保留最近 100 个备份"
 restic forget --group-by=host --keep-last 100
 ```
+
+!!! note "Forget 与 Prune"
+
+    restic 的「forget」是一项轻量级的操作，仅从索引中删除被 forgot 的快照信息，但并不实际删除任何文件。当以此方式清理的备份数量较多或备份间发生较大的变化，你可能正在为已经无法（或难以）恢复的备份文件支付额外的存储费用。
+
+    restic 的「prune」操作会扫描索引与存储内容并将未被引用的文件真正地从存储桶中删除。Prune 是一项可能耗时较久的操作，且在有 prune 操作运行时，你无法向存储桶中新增备份，因此常见的做法是将 forget 与 prune 分离，以更低的频率偶尔运行 `restic prune`。
+
+    对于低频备份操作，你也可以使用 `restic forget --prune` 在一条命令中完成 forget 和 prune 两个操作。
 
 建议定时进行备份，以下是一个参考的 systemd timer 配置。其中 `/etc/restic/env` 存储环境变量信息（记得限制权限！），`/usr/local/bin/restic-backup.sh` 则是调用上述备份命令的脚本。
 
