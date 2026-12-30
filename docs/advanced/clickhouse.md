@@ -534,7 +534,7 @@ sources:
       - /var/log/nginx/cacheproxy/*_json.log
     read_from: end
     fingerprint:
-      strategy: device_and_inode
+      strategy: checksum
 
 transforms:
   parsed_logs:
@@ -570,6 +570,10 @@ sinks:
       type: disk
       max_size: 1073741824
 ```
+
+!!! note "文件的 fingerprint strategy 选择" {#source-fingerprint-strategy}
+
+    [Vector 支持两种识别文件的方式](https://vector.dev/docs/reference/configuration/sources/file/#fingerprint.strategy)：`checksum`（默认值）和 `device_and_inode`。`checksum` 默认计算文件第一行（由 [`fingerprint.lines`](https://vector.dev/docs/reference/configuration/sources/file/#fingerprint.lines) 控制）的校验和，`device_and_inode` 则直接用设备号和 inode，开销更小，但是在系统重启之后，磁盘的设备号可能会发生变化，此时 Vector 会将这些文件都认为是新文件，并且根据 [`read_from`](https://vector.dev/docs/reference/configuration/sources/file/#read_from) 设置从头（默认值）或者从结尾读取，导致重复处理或者漏掉日志。
 
 如果 Nginx 使用 `access_log syslog:server=...` 发送访问日志，Vector 的 `syslog` source 可以在同一端口分别监听 UDP 和 TCP。关于 syslog 的传统转发方式、TCP/UDP 端口和 TLS 配置，可以参考 [使用 rsyslog 转发日志](../ops/service.md#rsyslog-forward-log)：
 
